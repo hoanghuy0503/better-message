@@ -34,9 +34,14 @@ const PAGE = Object.freeze({
   // An unread chat shows its last message in bold.
   boldWeight: 600,
 
-  ownMessage: /^(?:You|Bạn)\s*:/i,
+  // "You: hello". Invisible marks surround the words when writing directions are mixed.
+  ownMessage: /^\p{Cf}*(?:You|Bạn)\p{Cf}*\s*:/iu,
+  // "You sent a photo." Friends also start sentences like this, but those chats are unread.
+  ownAction: /^\p{Cf}*(?:You|Bạn)\s/iu,
 
-  // UNVERIFIED: how a muted chat is marked. Facebook may use an icon without any label.
+  // A muted chat has a crossed-out bell in its row. Its label is translated, its shape is not.
+  // Read in Facebook's own scripts. UNVERIFIED on a muted chat, and so is the Vietnamese label.
+  mutedIcon: 'svg path[d^="M2.5 6c0-.322"]',
   labelled: '[aria-label], [title], img[alt]',
   mutedLabel: /\bmuted\b|\bnotifications? (?:are |is )?off\b|đã tắt (?:thông báo|tiếng)/i,
 

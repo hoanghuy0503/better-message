@@ -68,12 +68,13 @@ function ageInMinutes(label) {
 
 function isMuted(link) {
   const row = link.closest('[role="row"], li') ?? link;
+  if (row.querySelector(PAGE.mutedIcon)) return true;
   return [row, ...row.querySelectorAll(PAGE.labelled)].some((element) =>
     ['aria-label', 'title', 'alt'].some((name) => PAGE.mutedLabel.test(element.getAttribute(name) ?? '')));
 }
 
-// A salted 53-bit hash (cyrb53, public domain). Native code compares it to notice a new message in
-// a chat without being given the text.
+// A salted 53-bit hash. Native code compares it to notice a new message in a chat without being
+// given the text. The algorithm is cyrb53 by bryc, public domain: https://github.com/bryc/code
 function keyFor(text) {
   let a = 0xdeadbeef, b = 0x41c6ce57;
   for (const char of SETTINGS.salt + text) {
@@ -108,7 +109,7 @@ function readRow(link, path) {
     path,
     unread,
     muted: isMuted(link),
-    own: PAGE.ownMessage.test(preview),
+    own: PAGE.ownMessage.test(preview) || (!unread && PAGE.ownAction.test(preview)),
     key: keyFor(preview),
     age,
     name: needsText ? name.text.slice(0, MAX_NAME) : '',

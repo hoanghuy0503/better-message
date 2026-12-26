@@ -110,6 +110,30 @@ final class InjectedScriptTests: XCTestCase {
         XCTAssertEqual(test.rows.map(\.isMuted), [true, true, false])
     }
 
+    func testOwnPhotosAndMixedWritingDirectionsAreRecognisedAsOwn() async throws {
+        let test = try await TestPage()
+        try await test.show("""
+            { id: 1001, name: 'Alice Example', text: 'You sent a photo.' },
+            { id: 1002, name: 'Trần Thị Ví Dụ', text: 'Bạn đã gửi một ảnh.' },
+            { id: 1003, name: 'Bob Sample', text: '\\u200e\\u2068You\\u2069: \\u2068שלום\\u2069' },
+            { id: 1004, name: 'Carol Demo', text: 'You are late', unread: true },
+            { id: 1005, name: 'Lê Văn Mẫu', text: 'Bạn ơi', unread: true },
+            { id: 1006, name: 'Dan Demo', text: 'Your turn' }
+            """)
+        XCTAssertEqual(test.rows.map(\.isOwnMessage), [true, true, true, false, false, false])
+    }
+
+    func testMutedChatsAreRecognisedByTheirIconInAnyLanguage() async throws {
+        let test = try await TestPage()
+        let bell = "M2.5 6c0-.322.028-.637.081-.943l8.296 8.296z"
+        try await test.show("""
+            { id: 1001, name: 'Alice Example', text: 'a', icon: { shape: '\(bell)', label: 'ミュート中' } },
+            { id: 1002, name: 'Bob Sample', text: 'b', icon: { shape: '\(bell)' } },
+            { id: 1003, name: 'Carol Demo', text: 'c', icon: { shape: 'M10 8.25a1.75 1.75 0 1 0 0 3.5z', label: 'Pinned' } }
+            """)
+        XCTAssertEqual(test.rows.map(\.isMuted), [true, true, false])
+    }
+
     func testTypingIndicatorIsNotAMessage() async throws {
         let test = try await TestPage()
         try await test.show("\(alice), { id: 1002, name: 'Bob Sample', text: 'Bob is typing…', unread: true }")
