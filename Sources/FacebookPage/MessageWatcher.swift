@@ -1,23 +1,37 @@
 import BetterMessageCore
 import Foundation
 
-/// Connects a page to the `NotificationEngine` and reports the messages worth a notification.
+/// Watches a page for new messages: which of them deserve a notification, and how many chats are
+/// unread.
 @MainActor
 public final class MessageWatcher {
     private var engine = NotificationEngine()
+    private var unread = UnreadCounter() {
+        didSet { if unread.count != oldValue.count { onUnreadCount(unread.count) } }
+    }
     private let page: ChatPage
     private let isWatching: () -> Bool
     private let onAlert: (MessageAlert) -> Void
+    private let onUnreadCount: (Int) -> Void
 
     /// - Parameter isWatching: whether the user is looking at the window right now.
-    public init(page: ChatPage, isWatching: @escaping () -> Bool, onAlert: @escaping (MessageAlert) -> Void) {
+    public init(
+        page: ChatPage, isWatching: @escaping () -> Bool,
+        onAlert: @escaping (MessageAlert) -> Void, onUnreadCount: @escaping (Int) -> Void
+    ) {
         self.page = page
         self.isWatching = isWatching
         self.onAlert = onAlert
+        self.onUnreadCount = onUnreadCount
 
-        page.onDocumentStart = { [weak self] in self?.engine.pageDidStartLoading() }
-        page.onChatList = { [weak self] rows, _ in
+        page.onDocumentStart = { [weak self] in
             guard let self else { return }
+            engine.pageDidStartLoading()
+            unread.pageDidStartLoading(isMessagesPage: self.page.isOnMessages)
+        }
+        page.onChatList = { [weak self] rows, isAtTop in
+            guard let self else { return }
+            unread.receive(rows, isAtTop: isAtTop, now: .now)
             engine.receive(rows, attention: attention, now: .now).forEach(self.onAlert)
         }
         page.onPageNotification = { [weak self] notification in self?.receive(notification) }

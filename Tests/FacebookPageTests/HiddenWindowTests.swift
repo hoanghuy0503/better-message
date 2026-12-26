@@ -10,16 +10,15 @@ final class HiddenWindowTests: XCTestCase {
     /// to stay hidden well past that. See `inactiveSchedulingPolicy` in ChatPage.
     func testMessagesArriveOnceEachLongAfterTheWindowCloses() async throws {
         let test = try await TestPage()
-        var alerts: [String] = []
-        let watcher = MessageWatcher(page: test.page, isWatching: { false }, onAlert: { alerts.append("\($0.sender): \($0.text)") })
-
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = test.page.webView
-        window.orderBack(nil)
+        var alerts: [String] = [], badge: [Int] = []
+        let watcher = MessageWatcher(
+            page: test.page, isWatching: { false },
+            onAlert: { alerts.append("\($0.sender): \($0.text)") }, onUnreadCount: { badge.append($0) }
+        )
+        test.window.orderBack(nil)
         try await test.run("show([{ id: 1001, name: 'Alice Example', text: 'hi' }, { id: 1002, name: 'Bob Sample', text: 'yo' }]); 0")
         try await Task.sleep(for: .seconds(2))
-        window.orderOut(nil)
+        test.window.orderOut(nil)
 
         // The page receives five messages by itself. Each one moves its chat to the top of the list
         // and is also announced by the page, so every message is reported twice.
@@ -41,6 +40,7 @@ final class HiddenWindowTests: XCTestCase {
         let state = try await test.run("document.visibilityState")
         XCTAssertEqual(state as? String, "hidden")
         XCTAssertEqual(alerts, (1...5).map { "\($0 % 2 == 1 ? "Bob Sample" : "Alice Example"): message \($0)" })
-        withExtendedLifetime((watcher, window)) {}
+        XCTAssertEqual(badge, [1, 2], "one unread chat, then both")
+        withExtendedLifetime(watcher) {}
     }
 }

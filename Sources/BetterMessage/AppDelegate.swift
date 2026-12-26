@@ -10,7 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var watcher = MessageWatcher(
         page: page,
         isWatching: { [weak self] in self?.window.isInUse ?? false },
-        onAlert: { [weak self] in self?.notifier.show($0) }
+        onAlert: { [weak self] in self?.notifier.show($0) },
+        onUnreadCount: { NSApp.dockTile.badgeLabel = $0 > 0 ? String($0) : nil }
     )
     private var activity: (any NSObjectProtocol)?
 
