@@ -64,9 +64,30 @@ final class InjectedScriptTests: XCTestCase {
 
     func testReadsEmojiAndSkipsScreenReaderHints() async throws {
         let test = try await TestPage()
-        try await test.show("{ id: 1001, name: 'Alice Example', text: 'Great <img alt=\"🎉\"> news', time: '1m', unread: true, hint: 'Unread message:' }")
+        try await test.show("{ id: 1001, name: 'Alice Example', text: `Great ${emoji('🎉')} news`, time: '1m', unread: true, hint: 'Unread message:' }")
         XCTAssertEqual(test.rows.map(\.name), ["Alice Example"])
         XCTAssertEqual(test.rows.map(\.preview), ["Great 🎉 news"])
+    }
+
+    func testAMessageThatIsOnlyAnEmojiCountsAsUnread() async throws {
+        let test = try await TestPage()
+        try await test.show("""
+            { id: 1001, name: 'Alice Example', text: emoji('👍'), unread: true },
+            { id: 1002, name: 'Bob Sample', text: emoji('😂') + ' ' + emoji('😂'), unread: true },
+            { id: 1003, name: 'Carol Demo', text: '<span class="emoji">🫠</span>', unread: true },
+            { id: 1004, name: 'Dan Demo', text: emoji('👍') }
+            """)
+        XCTAssertEqual(test.rows.map(\.isUnread), [true, true, true, false])
+        XCTAssertEqual(test.rows.map(\.preview), ["👍", "😂 😂", "🫠", ""])
+    }
+
+    func testNoticesWhenOneEmojiReplacesAnother() async throws {
+        let test = try await TestPage()
+        try await test.show("{ id: 1001, name: 'Alice Example', text: emoji('👍'), unread: true }")
+        let first = test.rows[0].textKey
+        // The page keeps the image and only changes what it shows.
+        try await test.run("document.querySelector('.emoji img').alt = '❤️'; 0")
+        try await test.waitUntil { test.rows[0].textKey != first }
     }
 
     func testUnknownTimeLabelsAreIgnoredAndSpokenOnesUnderstood() async throws {

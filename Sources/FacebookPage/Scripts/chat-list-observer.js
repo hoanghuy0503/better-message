@@ -22,6 +22,15 @@ function isVisuallyHidden(element) {
   return box.width <= 1 || box.height <= 1;
 }
 
+// An emoji has its own element with normal weight, even inside bold text, so everything around it
+// within the same piece of text counts too.
+function isBold(element, container) {
+  for (; container.contains(element); element = element.parentElement) {
+    if (Number(getComputedStyle(element).fontWeight) >= PAGE.boldWeight) return true;
+  }
+  return false;
+}
+
 // Splits a row into its visible pieces of text: the name, then the last message.
 function textBlocksIn(link, timeLabel) {
   const blocks = [];
@@ -51,7 +60,7 @@ function textBlocksIn(link, timeLabel) {
       blocks.push(current);
     }
     current.text += text;
-    if (text.trim() && Number(getComputedStyle(parent).fontWeight) >= PAGE.boldWeight) current.isBold = true;
+    if (text.trim() && isBold(parent, container)) current.isBold = true;
   }
 
   for (const block of blocks) block.text = block.text.replace(/\s+/g, ' ').trim();
@@ -170,7 +179,8 @@ function scheduleReport() {
 
 new MutationObserver(scheduleReport).observe(document, {
   subtree: true, childList: true, characterData: true,
-  attributes: true, attributeFilter: ['class', 'href', 'aria-label'],
+  // One emoji can turn into another by its "alt" alone.
+  attributes: true, attributeFilter: ['class', 'href', 'aria-label', 'alt'],
 });
 
 // New messages appear at the top of the list. Further down, they would go unnoticed.

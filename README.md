@@ -82,7 +82,8 @@ been built and tested with Xcode 27 on macOS 27.
 - Muted chats are recognised by their crossed-out bell. This has not been confirmed with a real one yet, so
   please report a muted chat that still notifies you.
 - Voice and video calls do not work in the app yet. Use Facebook in your browser for them.
-- The same words sent twice in a row to a chat you have not read produce one notification.
+- The same message sent twice in a row to a chat you have not read, such as 👍 and then 👍 again, produces
+  one notification.
 - Passkeys and security keys will probably not work for login, because macOS reserves them for browsers
   and for a website's own apps. Use your password and a code.
 
