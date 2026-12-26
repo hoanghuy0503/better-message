@@ -8,6 +8,12 @@ enum Preferences {
         set { UserDefaults.standard.set(newValue, forKey: "HidesMessagePreviews") }
     }
 
+    /// Shows Facebook's top bar on message pages. It holds the account menu, and with it "Log out".
+    static var showsTopBar: Bool {
+        get { UserDefaults.standard.bool(forKey: "ShowsTopBar") }
+        set { UserDefaults.standard.set(newValue, forKey: "ShowsTopBar") }
+    }
+
     /// Stops the reminder at launch that notifications are turned off.
     static var skipsNotificationReminder: Bool {
         get { UserDefaults.standard.bool(forKey: "SkipsNotificationReminder") }

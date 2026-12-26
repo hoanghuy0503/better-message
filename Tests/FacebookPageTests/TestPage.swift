@@ -4,22 +4,54 @@ import BetterMessageCore
 import WebKit
 import XCTest
 
-/// The app's real web view showing the invented page. Nothing is loaded from the network.
+/// The app's real web view showing an invented page. Nothing is ever loaded from the network.
 @MainActor
-final class TestPage {
+final class TestPage: NSObject, WKNavigationDelegate {
     let page = ChatPage(dataStore: .nonPersistent())
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 800), styleMask: .titled, backing: .buffered, defer: false)
     var rows: [ChatRow] = []
     var reports = 0
     var notifications: [PageNotification] = []
+    /// Addresses handed to the browser.
+    var browser: [String] = []
+    /// Addresses the app let the page go to. The load itself is always stopped.
+    var loads: [String] = []
+    private var isShowing = false
 
-    init(address: String = "https://www.facebook.com/messages/") async throws {
+    static let messages: String = {
+        let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "Fixtures/messages.html")
+        return try! String(contentsOf: file, encoding: .utf8)
+    }()
+
+    init(
+        address: String = "https://www.facebook.com/messages/", html: String = messages, hidesTopBar: Bool = true
+    ) async throws {
         _ = NSApplication.shared
+        super.init()
+        window.isReleasedWhenClosed = false
+        window.contentView = page.webView
+        page.webView.navigationDelegate = self
+        page.hidesTopBar = hidesTopBar
         page.onChatList = { [weak self] in self?.rows = $0; self?.reports += 1 }
         page.onPageNotification = { [weak self] in self?.notifications.append($0) }
+        page.onExternalLink = { [weak self] in self?.browser.append($0.absoluteString) }
 
-        let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "Fixtures/chat-list.html")
-        page.webView.loadHTMLString(try String(contentsOf: file, encoding: .utf8), baseURL: URL(string: address)!)
-        try await waitUntil { await (try? self.run("typeof show")) as? String == "function" }
+        page.webView.loadHTMLString(html, baseURL: URL(string: address)!)
+        try await waitUntil { self.isShowing }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { isShowing = true }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        page.webView(webView, didCommit: navigation)
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard isShowing else { return .allow }
+        let policy = await page.webView(webView, decidePolicyFor: action)
+        guard policy == .allow, action.targetFrame?.isMainFrame == true else { return policy }
+        loads.append(action.request.url!.absoluteString)
+        return .cancel
     }
 
     /// Runs a script the way the page itself would, unless another world is given.
@@ -33,6 +65,22 @@ final class TestPage {
         rows = []
         try await run("show([\(chats)]); 0")
         try await waitUntil { !self.rows.isEmpty }
+    }
+
+    /// Clicks an element with the mouse, like a person. Scripts can tell the difference.
+    func click(_ selector: String, _ modifiers: NSEvent.ModifierFlags = []) async throws {
+        let center = try await run("""
+            (() => { const box = document.querySelector(`\(selector)`).getBoundingClientRect();
+              return [box.x + box.width / 2, box.y + box.height / 2]; })()
+            """) as! [Double]
+        let point = page.webView.convert(NSPoint(x: center[0], y: center[1]), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            )!
+            type == .leftMouseDown ? page.webView.mouseDown(with: event) : page.webView.mouseUp(with: event)
+        }
     }
 
     func waitUntil(

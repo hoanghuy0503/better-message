@@ -8,10 +8,15 @@ import Foundation
 enum PageMessage: Equatable {
     case chatList([ChatRow])
     case notification(PageNotification)
+    /// The news feed is showing.
+    case feed
+    /// The user clicked a link that leads away from the messages page.
+    case link(URL)
 
     private static let maxRows = 200
     private static let maxName = 100
     private static let maxText = 300
+    private static let maxAddress = 8192
 
     init?(body: Any) {
         guard let body = body as? [String: Any] else { return nil }
@@ -27,6 +32,12 @@ enum PageMessage: Equatable {
                 body: Self.clean(body["body"] as? String ?? "", limit: Self.maxText),
                 thread: (body["path"] as? String).flatMap(ChatThread.init(path:))
             ))
+        case "feed":
+            self = .feed
+        case "link":
+            guard let address = body["url"] as? String, address.utf8.count <= Self.maxAddress,
+                  let url = URL(string: address) else { return nil }
+            self = .link(url)
         default:
             return nil
         }

@@ -24,6 +24,7 @@
 /* View and Window menus */
 "View" = "Xem";
 "Go to Messages" = "Đi tới Tin nhắn";
+"Show Facebook's Top Bar" = "Hiện thanh trên cùng của Facebook";
 "Allow Web Inspector Until Quit" = "Cho phép Web Inspector cho đến khi thoát";
 "Enter Full Screen" = "Chuyển sang Toàn Màn hình";
 "Window" = "Cửa sổ";

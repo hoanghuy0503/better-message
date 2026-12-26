@@ -168,9 +168,9 @@ window.addEventListener(SETTINGS.notifyEvent, (event) => {
   } catch { /* Not from the shim. */ }
 });
 
-// --- Called by the app after the user clicks a notification
+// --- Called by the app
 
-window.betterMessage = Object.freeze({
+Object.assign(window.betterMessage ??= {}, {
   openThread(path) {
     const link = [...document.querySelectorAll(PAGE.chatLinks)].find((link) => threadPathOf(link) === path);
     link?.click();

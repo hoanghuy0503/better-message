@@ -18,6 +18,7 @@ let package = Package(
                 .embedInCode("Scripts/page-config.js"),
                 .embedInCode("Scripts/notification-shim.js"),
                 .embedInCode("Scripts/chat-list-observer.js"),
+                .embedInCode("Scripts/messages-only.js"),
             ]
         ),
 

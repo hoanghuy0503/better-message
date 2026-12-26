@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" class="page __fb-light-mode">
+<meta charset="utf-8">
+<title>(1) Invented messages page</title>
+<!--
+  Every person and message here is made up. The structure was written by hand to behave like
+  Facebook's messages page in the ways the app depends on. It was not copied from a real account.
+-->
+<style>
+  /* The page reserves room for its top bar through this variable. */
+  :root, .__fb-light-mode { --header-height: 56px }
+  .page { overflow-y: scroll !important }
+  .page .content { overflow-y: visible !important }
+  body { margin: 0 }
+  #bar { position: fixed; top: 0; left: 0; width: 100%; height: 56px; z-index: 1; background: #ddd }
+  #app { position: relative; height: calc(100vh - var(--header-height)) }
+  #side, #conversation { position: absolute; top: var(--header-height); height: calc(100vh - var(--header-height)); overflow: auto }
+  #side { left: 0; width: 360px }
+  #conversation { left: 360px; right: 0 }
+  [role="row"] { height: 72px; overflow: hidden }
+  /* For screen readers. It follows the app, and so ends up below the window without the top bar. */
+  #alert { position: absolute; width: 1px; height: 1px }
+
+  .name { font-weight: 500 }
+  .text { font-weight: 400 }
+  .unread .name, .unread .text { font-weight: 600 }
+  .for-screen-readers { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+</style>
+<body class="content">
+<div><div>
+  <div role="banner"><div id="bar"><a id="home" href="/">Home</a></div></div>
+  <div id="app">
+    <div id="side" role="navigation"><div role="grid" aria-label="Chats" id="list"></div></div>
+    <div id="conversation" role="main"></div>
+  </div>
+  <div id="alert" role="alert"><span></span></div>
+</div></div>
+<script>
+  // Like Facebook, switch chats without loading a new document.
+  document.getElementById('app').addEventListener('click', (event) => {
+    window.clicks = (window.clicks ?? 0) + 1;
+    const link = event.target.closest('a[href^="/messages/"]');
+    if (!link) return;
+    event.preventDefault();
+    history.pushState(null, '', link.getAttribute('href'));
+  });
+
+  // The rest is used by the tests to put the page into a given state.
+  function show(chats) {
+    document.getElementById('list').replaceChildren(...chats.map(row));
+  }
+
+  function row({ id, name, text, time, timeLabel, unread, encrypted, badge, hint, icon }) {
+    const row = document.createElement('div');
+    row.setAttribute('role', 'row');
+    row.className = unread ? 'unread' : '';
+    row.innerHTML = `
+      <div role="gridcell">
+        <a role="link" tabindex="0" aria-current="false" href="/messages/${encrypted ? 'e2ee/' : ''}t/${id}/">
+          <div><img alt="" width="1" height="1"></div>
+          <div>
+            ${hint ? `<div class="for-screen-readers">${hint}</div>` : ''}
+            <span dir="auto" class="name"><span>${name}</span></span>
+            <div>
+              <span dir="auto" class="text"><span>${text}</span></span>
+              <span aria-hidden="true"> · </span>
+              <span><abbr ${timeLabel ? `aria-label="${timeLabel}"` : ''}><span>${time ?? ''}</span></abbr></span>
+            </div>
+          </div>
+          ${badge ? `<div aria-label="${badge}"></div>` : ''}
+          ${icon ? `<svg viewBox="0 0 16 16" width="16" height="16" role="img" ${icon.label ? `aria-label="${icon.label}"` : ''}><path d="${icon.shape}"></path></svg>` : ''}
+        </a>
+        <div role="button" aria-label="More options for ${name}"></div>
+      </div>`;
+    return row;
+  }
+</script>
+</body>
+</html>

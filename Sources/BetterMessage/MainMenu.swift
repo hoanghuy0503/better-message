@@ -46,6 +46,7 @@ enum MainMenu {
             ]),
             menu("View", [
                 item("Go to Messages", #selector(AppDelegate.goToMessages), target: app),
+                item("Show Facebook's Top Bar", #selector(AppDelegate.toggleTopBar), target: app),
                 .separator(),
                 item("Allow Web Inspector Until Quit", #selector(AppDelegate.toggleWebInspector), target: app),
                 .separator(),

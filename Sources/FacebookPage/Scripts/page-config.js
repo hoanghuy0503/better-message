@@ -5,6 +5,22 @@
 // Tools/describe-chat-list.js prints the real structure without any names or messages.
 
 const PAGE = Object.freeze({
+  // The bar across the top of every Facebook page. The login page uses the same role for its left
+  // half, so this must only be hidden on message pages.
+  topBar: '[role="banner"]:not([role="main"] *)',
+  // The page leaves this much room for the bar. Facebook sets it on the root element and again on
+  // elements that switch between light and dark.
+  topBarHeight: '--header-height',
+  topBarHeightOwners: ':root, .__fb-light-mode, .__fb-dark-mode',
+  // An invisible message for screen readers, placed right after the app. Without the bar the app
+  // fills the window, so this ends up just below it and makes the page scroll by one pixel.
+  announcement: 'body > div > div > [role="alert"]',
+
+  // The feed's address shows either the login form or the feed. The feed's top bar has menus, and
+  // arrives seconds before the rest of the page.
+  loginForm: 'input[type="password"], input[name="pass"]',
+  topBarMenus: '[role="banner"] [role="navigation"]',
+
   // Chat rows are links to /messages/t/<id>/, or /messages/e2ee/t/<id>/ when encrypted.
   chatLinks: 'a[href*="/t/"]',
   threadPath: /^\/messages\/(?:e2ee\/)?t\/[A-Za-z0-9._-]+\/?$/,

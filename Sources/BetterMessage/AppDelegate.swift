@@ -26,6 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             options: .userInitiatedAllowingIdleSystemSleep, reason: "Receiving messages"
         )
         _ = watcher
+        page.onExternalLink = { NSWorkspace.shared.open($0) }
+        page.hidesTopBar = !Preferences.showsTopBar
         if page.webView.url == nil { page.loadMessages() }
         window.show()
         Task {
@@ -56,6 +58,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func toggleMessagePreviews() { Preferences.hidesMessagePreviews.toggle() }
     @objc func toggleWebInspector() { page.webView.isInspectable.toggle() }
 
+    @objc func toggleTopBar() {
+        Preferences.showsTopBar.toggle()
+        page.hidesTopBar = !Preferences.showsTopBar
+    }
+
     @objc func sendTestNotification() {
         Task {
             guard await !notifier.sendTest() else { return }
@@ -74,6 +81,7 @@ extension AppDelegate: NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
         case #selector(toggleMessagePreviews): item.state = Preferences.hidesMessagePreviews ? .on : .off
+        case #selector(toggleTopBar): item.state = Preferences.showsTopBar ? .on : .off
         case #selector(toggleWebInspector): item.state = page.webView.isInspectable ? .on : .off
         default: break
         }

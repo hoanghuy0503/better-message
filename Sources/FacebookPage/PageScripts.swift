@@ -1,30 +1,50 @@
+import BetterMessageCore
 import Foundation
 import WebKit
 
 /// Puts the scripts in `Scripts/` into a web view.
 @MainActor
-enum PageScripts {
-    /// The observer and the native bridge live here, out of reach of the page's own scripts.
+struct PageScripts {
+    /// Everything but the notification shim lives here, out of reach of the page's own scripts.
     static let world = WKContentWorld.world(name: "BetterMessage")
 
-    /// Names and salt shared by the scripts. Random for every launch, so the page cannot rely on
-    /// them and message hashes mean nothing outside this run.
+    /// Shared with the scripts. The names and the salt are random for every launch, so the page
+    /// cannot rely on them and message hashes mean nothing outside this run.
     private struct Settings: Encodable {
         var handler = "betterMessage"
         var salt = UUID().uuidString
         var notifyEvent = "n" + UUID().uuidString
         var clickEvent = "c" + UUID().uuidString
+        var messagePaths = URLPolicy.messagePaths
+        var feedPaths = URLPolicy.feedPaths
+        var accountPaths = URLPolicy.accountPaths
+        var hidesTopBar = true
     }
 
-    static func install(in controller: WKUserContentController, handler: WKScriptMessageHandler) {
-        let settings = Settings()
-        controller.add(handler, contentWorld: world, name: settings.handler)
-        controller.addUserScript(script(PackageResources.notification_shim_js, settings, in: .page))
-        controller.addUserScript(script(PackageResources.chat_list_observer_js, settings, in: world))
+    private let controller: WKUserContentController
+    private var settings = Settings()
+
+    init(controller: WKUserContentController, handler: WKScriptMessageHandler) {
+        self.controller = controller
+        controller.add(handler, contentWorld: Self.world, name: settings.handler)
+        addScripts()
     }
 
-    private static func script(_ source: [UInt8], _ settings: Settings, in world: WKContentWorld) -> WKUserScript {
-        // Encoding a struct of plain strings cannot fail.
+    /// Takes effect with the next document. The one that is showing has to be told separately.
+    mutating func setTopBarHidden(_ isHidden: Bool) {
+        settings.hidesTopBar = isHidden
+        controller.removeAllUserScripts()
+        addScripts()
+    }
+
+    private func addScripts() {
+        controller.addUserScript(script(PackageResources.notification_shim_js, in: .page))
+        controller.addUserScript(script(PackageResources.messages_only_js, in: Self.world))
+        controller.addUserScript(script(PackageResources.chat_list_observer_js, in: Self.world))
+    }
+
+    private func script(_ source: [UInt8], in world: WKContentWorld) -> WKUserScript {
+        // Encoding a struct of plain values cannot fail.
         let settings = String(decoding: try! JSONEncoder().encode(settings), as: UTF8.self)
         let source = """
         (() => {

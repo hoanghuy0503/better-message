@@ -10,6 +10,22 @@ public final class ChatPage: NSObject {
     public var onDocumentStart: () -> Void = {}
     public var onChatList: ([ChatRow]) -> Void = { _ in }
     public var onPageNotification: (PageNotification) -> Void = { _ in }
+    /// An address that belongs in the user's browser.
+    public var onExternalLink: (URL) -> Void = { _ in }
+
+    /// Whether message pages are shown without Facebook's top bar.
+    public var hidesTopBar = true {
+        didSet {
+            scripts.setTopBarHidden(hidesTopBar)
+            call("window.betterMessage?.setTopBarHidden(isHidden)", ["isHidden": hidesTopBar])
+        }
+    }
+
+    private var scripts: PageScripts!
+    private var addressObservation: NSKeyValueObservation?
+    private var feedRedirects = RedirectLimiter()
+    /// See `createWebViewWith`.
+    private var emptyWindow: WKWebView?
 
     /// `dataStore` is replaced only by tests. The default one keeps the user logged in.
     public init(dataStore: WKWebsiteDataStore = .default()) {
@@ -18,17 +34,25 @@ public final class ChatPage: NSObject {
         // Required for messages to arrive while the window is closed. With the default policy,
         // WebKit freezes the page a few seconds after its window goes away.
         configuration.preferences.inactiveSchedulingPolicy = .none
+        // Pages may open windows, and so the browser, only in response to a click.
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
 
         webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1200, height: 800), configuration: configuration)
         super.init()
 
-        PageScripts.install(in: configuration.userContentController, handler: Bridge(page: self))
+        scripts = PageScripts(controller: configuration.userContentController, handler: Bridge(page: self))
         webView.navigationDelegate = self
         webView.uiDelegate = self
+        // Facebook moves between pages without loading a new document, which only this notices.
+        addressObservation = webView.observe(\.url) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.call("window.betterMessage?.update()") }
+        }
     }
 
     /// The chat in the address bar, if any.
     public var openThread: ChatThread? { webView.url.flatMap(ChatThread.init(url:)) }
+
+    public var isOnMessages: Bool { webView.url.map(URLPolicy.isMessagesPage) ?? false }
 
     public func loadMessages() {
         webView.load(URLRequest(url: URLPolicy.messagesURL))
@@ -56,27 +80,82 @@ public final class ChatPage: NSObject {
 
     /// Lets the page react to a click on a notification whose chat is unknown.
     public func clickPageNotification(id: Int) {
-        webView.callAsyncJavaScript(
-            "window.betterMessage?.clickNotification(id)",
-            arguments: ["id": id], in: nil, in: PageScripts.world, completionHandler: nil
-        )
+        call("window.betterMessage?.clickNotification(id)", ["id": id])
     }
 
     fileprivate func receive(_ message: PageMessage) {
         switch message {
         case .chatList(let rows): onChatList(rows)
         case .notification(let notification): onPageNotification(notification)
+        case .feed: if feedRedirects.allowsRedirect(now: .now) { loadMessages() }
+        case .link(let url): follow(url)
         }
+    }
+
+    /// Opens an address the user chose: messages here, anything else in the browser.
+    private func follow(_ url: URL) {
+        switch URLPolicy.destination(of: url, isLink: true) {
+        case .app(let url): webView.load(URLRequest(url: url))
+        case .browser(let url): onExternalLink(url)
+        case .nowhere: break
+        }
+    }
+
+    private func call(_ script: String, _ arguments: [String: Any] = [:]) {
+        webView.callAsyncJavaScript(
+            script, arguments: arguments, in: nil, in: PageScripts.world, completionHandler: nil
+        )
     }
 }
 
 extension ChatPage: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-        onDocumentStart()
+        if webView === self.webView { onDocumentStart() }
+    }
+
+    public func webView(
+        _ webView: WKWebView, decidePolicyFor action: WKNavigationAction
+    ) async -> WKNavigationActionPolicy {
+        guard let url = action.request.url else { return .cancel }
+        if webView !== self.webView {
+            if url.scheme == "about" { return .allow }
+            emptyWindow = nil
+            follow(url)
+            return .cancel
+        }
+        // Frames inside the page are Facebook's business. New windows come to `createWebViewWith`.
+        guard action.targetFrame?.isMainFrame == true else { return .allow }
+
+        let isLink = action.navigationType == .linkActivated && isOnMessages
+        switch URLPolicy.destination(of: url, isLink: isLink) {
+        case .app(url): return .allow
+        case .app(let target): webView.load(URLRequest(url: target))
+        case .browser(let target): onExternalLink(target)
+        case .nowhere: break
+        }
+        return .cancel
     }
 }
 
 extension ChatPage: WKUIDelegate {
+    /// The app has one window, so a page never gets another one.
+    public func webView(
+        _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+        for action: WKNavigationAction, windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if let url = action.request.url, !["about", nil].contains(url.scheme) {
+            follow(url)
+            return nil
+        }
+        // Facebook opens some links as an empty window and sets its address right after. Such a
+        // window is never shown: it only waits for the address. One with a size is meant for a
+        // call, and calls do not work in the app yet.
+        guard windowFeatures.width == nil else { return nil }
+        emptyWindow = WKWebView(frame: .zero, configuration: configuration)
+        emptyWindow?.navigationDelegate = self
+        return emptyWindow
+    }
+
     /// Nothing in the app uses the camera or microphone.
     public func webView(
         _ webView: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
@@ -94,10 +173,10 @@ private final class Bridge: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         let origin = message.frameInfo.securityOrigin
-        guard URLPolicy.acceptsScriptMessage(
+        guard let page, message.webView === page.webView, URLPolicy.acceptsScriptMessage(
             isMainFrame: message.frameInfo.isMainFrame,
             scheme: origin.protocol, host: origin.host, port: origin.port
         ), let message = PageMessage(body: message.body) else { return }
-        page?.receive(message)
+        page.receive(message)
     }
 }
