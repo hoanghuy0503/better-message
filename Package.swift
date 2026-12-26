@@ -21,6 +21,9 @@ let package = Package(
             ]
         ),
 
+        // The AppKit app. build.sh wraps this binary in Better Message.app.
+        .executableTarget(name: "BetterMessage", dependencies: ["BetterMessageCore", "FacebookPage"]),
+
         .testTarget(name: "BetterMessageCoreTests", dependencies: ["BetterMessageCore"]),
         // Runs the real scripts in a real WKWebView against invented pages. No network, no account.
         .testTarget(

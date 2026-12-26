@@ -1,0 +1,41 @@
+/* App menu */
+"About Better Message" = "Giới thiệu về Better Message";
+"Hide Message Previews" = "Ẩn nội dung tin nhắn trong thông báo";
+"Send Test Notification" = "Gửi thông báo thử";
+"Services" = "Dịch vụ";
+"Hide Better Message" = "Ẩn Better Message";
+"Hide Others" = "Ẩn ứng dụng khác";
+"Show All" = "Hiển thị tất cả";
+"Quit Better Message" = "Thoát Better Message";
+
+/* File and Edit menus */
+"File" = "Tệp";
+"Close Window" = "Đóng cửa sổ";
+"Edit" = "Sửa";
+"Undo" = "Hoàn tác";
+"Redo" = "Làm lại";
+"Cut" = "Cắt";
+"Copy" = "Sao chép";
+"Paste" = "Dán";
+"Paste and Match Style" = "Dán và khớp kiểu";
+"Delete" = "Xóa";
+"Select All" = "Chọn tất cả";
+
+/* View and Window menus */
+"View" = "Xem";
+"Go to Messages" = "Đi tới Tin nhắn";
+"Allow Web Inspector Until Quit" = "Cho phép Web Inspector cho đến khi thoát";
+"Enter Full Screen" = "Chuyển sang Toàn Màn hình";
+"Window" = "Cửa sổ";
+"Minimize" = "Thu nhỏ";
+"Zoom" = "Thu phóng";
+"Bring All to Front" = "Đưa tất cả ra phía trước";
+
+/* Notifications */
+"New message" = "Tin nhắn mới";
+"Notifications are working." = "Thông báo đang hoạt động.";
+"Notifications are turned off" = "Thông báo đang tắt";
+"Allow notifications for Better Message in System Settings to hear about new messages." = "Hãy cho phép Better Message gửi thông báo trong Cài đặt hệ thống để biết khi có tin nhắn mới.";
+"Open System Settings" = "Mở Cài đặt hệ thống";
+"Not Now" = "Để sau";
+"Don't show this again" = "Không hiển thị lại";
