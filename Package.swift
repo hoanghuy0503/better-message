@@ -17,6 +17,7 @@ let package = Package(
             resources: [
                 .embedInCode("Scripts/page-config.js"),
                 .embedInCode("Scripts/notification-shim.js"),
+                .embedInCode("Scripts/keep-worker-alive.js"),
                 .embedInCode("Scripts/chat-list-observer.js"),
                 .embedInCode("Scripts/messages-only.js"),
             ]

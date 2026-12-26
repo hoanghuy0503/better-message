@@ -279,6 +279,25 @@ final class InjectedScriptTests: XCTestCase {
         try await test.waitUntil { await (try? test.run("clicked.join()")) as? String == "second" }
     }
 
+    // MARK: The worker for encrypted chats
+
+    /// WebKit gives a shared worker its own process and ends that whenever memory is tight.
+    func testThePageRunsItsWorkerInItsOwnProcess() async throws {
+        let test = try await TestPage()
+        // Chooses the way Facebook does.
+        let worker = try await test.page.webView.callAsyncJavaScript("""
+            const isShared = 'SharedWorker' in window && typeof window.SharedWorker === 'function';
+            const script = 'data:text/javascript,' + encodeURIComponent(`
+                const kind = self.constructor.name;
+                self.onconnect = (event) => event.ports[0].postMessage(kind);
+                self.postMessage?.(kind);
+            `);
+            const worker = isShared ? new SharedWorker(script).port : new Worker(script);
+            return await new Promise((resolve) => { worker.onmessage = (event) => resolve(event.data); });
+            """, contentWorld: .page)
+        XCTAssertEqual(worker as? String, "DedicatedWorkerGlobalScope")
+    }
+
     // MARK: Opening a chat
 
     func testOpeningAChatClicksItsRow() async throws {

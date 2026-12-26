@@ -5,7 +5,7 @@ import WebKit
 /// Puts the scripts in `Scripts/` into a web view.
 @MainActor
 struct PageScripts {
-    /// Everything but the notification shim lives here, out of reach of the page's own scripts.
+    /// Whatever does not have to change the page's own world lives here, out of reach of its scripts.
     static let world = WKContentWorld.world(name: "BetterMessage")
 
     /// Shared with the scripts. The names and the salt are random for every launch, so the page
@@ -39,6 +39,7 @@ struct PageScripts {
 
     private func addScripts() {
         controller.addUserScript(script(PackageResources.notification_shim_js, in: .page))
+        controller.addUserScript(script(PackageResources.keep_worker_alive_js, in: .page))
         controller.addUserScript(script(PackageResources.messages_only_js, in: Self.world))
         controller.addUserScript(script(PackageResources.chat_list_observer_js, in: Self.world))
     }
