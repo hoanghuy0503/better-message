@@ -117,17 +117,33 @@ function readRow(link, path) {
   };
 }
 
+// The element that scrolls the chat list, or null if all chats fit.
+function scrollAreaOf(link) {
+  for (let area = link?.parentElement; area && area !== document.body; area = area.parentElement) {
+    if (area.scrollHeight > area.clientHeight && /auto|scroll/.test(getComputedStyle(area).overflowY)) return area;
+  }
+  return null;
+}
+
 function readChatList() {
   const rows = new Map();
+  let firstLink = null;
   for (const link of document.querySelectorAll(PAGE.chatLinks)) {
     if (rows.size >= MAX_ROWS) break;
     const path = threadPathOf(link);
     // Links that open a new tab were pasted into a message; they are not part of the list.
     if (!path || rows.has(path) || link.target === '_blank') continue;
     const row = readRow(link, path);
-    if (row) rows.set(path, row);
+    if (!row) continue;
+    firstLink ??= link;
+    rows.set(path, row);
   }
-  return [...rows.values()];
+
+  const area = scrollAreaOf(firstLink);
+  // Neither the visible part nor the first row on the page is far from the start of the list.
+  const isAtTop = !area || Math.max(area.scrollTop,
+    firstLink.getBoundingClientRect().top - area.getBoundingClientRect().top + area.scrollTop) < PAGE.keptDistance;
+  return { rows: [...rows.values()], isAtTop, area };
 }
 
 // --- Reporting changes
@@ -135,12 +151,13 @@ function readChatList() {
 let lastReport = '';
 
 function report() {
-  if (!location.pathname.startsWith('/messages')) return;
-  const rows = readChatList();
-  const summary = JSON.stringify(rows);
+  if (!PAGE.chatListPath.test(location.pathname)) return;
+  const { rows, isAtTop } = readChatList();
+  const message = { kind: 'chatList', rows, isAtTop };
+  const summary = JSON.stringify(message);
   if (summary === lastReport) return;
   lastReport = summary;
-  bridge.postMessage({ kind: 'chatList', rows });
+  bridge.postMessage(message);
 }
 
 let isScheduled = false;
@@ -156,9 +173,24 @@ new MutationObserver(scheduleReport).observe(document, {
   attributes: true, attributeFilter: ['class', 'href', 'aria-label'],
 });
 
-// Styles can change without a DOM change, and the app needs to know the list is still being
-// watched, so report once a minute even if nothing happened.
-setInterval(() => { lastReport = ''; report(); }, 60_000);
+// New messages appear at the top of the list. Further down, they would go unnoticed.
+function showNewestChats() {
+  const { area } = readChatList();
+  if (area) area.scrollTop = 0;
+}
+
+// A window without focus can still be scrolled.
+let idleMinutes = 0;
+window.addEventListener('wheel', () => { idleMinutes = 0; }, { capture: true, passive: true });
+
+setInterval(() => {
+  // Styles can change without a DOM change, and the app needs to know the list is still being
+  // watched, so report even if nothing happened.
+  lastReport = '';
+  report();
+  idleMinutes = document.hasFocus() ? 0 : idleMinutes + 1;
+  if (idleMinutes > 1) showNewestChats();
+}, 60_000);
 
 // --- Notifications from the page (see notification-shim.js)
 
@@ -172,6 +204,7 @@ window.addEventListener(SETTINGS.notifyEvent, (event) => {
 // --- Called by the app
 
 Object.assign(window.betterMessage ??= {}, {
+  showNewestChats,
   openThread(path) {
     const link = [...document.querySelectorAll(PAGE.chatLinks)].find((link) => threadPathOf(link) === path);
     link?.click();

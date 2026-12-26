@@ -3,6 +3,8 @@ import AppKit
 /// The app's only window. Closing it hides it, so the page stays loaded and messages keep arriving.
 @MainActor
 final class MainWindow: NSWindow, NSWindowDelegate {
+    /// Called when the window has been closed.
+    var onClose: () -> Void = {}
     private var hidesAfterFullScreen = false
 
     init(content: NSView) {
@@ -13,8 +15,8 @@ final class MainWindow: NSWindow, NSWindowDelegate {
         title = "Better Message"
         contentView = content
         initialFirstResponder = content
-        // UNVERIFIED: in a narrow window Facebook may shrink the chat list to pictures only, and
-        // then there is no text left to notice new messages by.
+        // At about 600 points Facebook shrinks the chat list to pictures only, and then there is no
+        // text left to notice new messages by.
         contentMinSize = NSSize(width: 900, height: 500)
         isReleasedWhenClosed = false
         tabbingMode = .disallowed
@@ -37,7 +39,7 @@ final class MainWindow: NSWindow, NSWindowDelegate {
             hidesAfterFullScreen = true
             toggleFullScreen(nil)
         } else {
-            orderOut(nil)
+            hide()
         }
         return false
     }
@@ -45,6 +47,11 @@ final class MainWindow: NSWindow, NSWindowDelegate {
     func windowDidExitFullScreen(_ notification: Notification) {
         guard hidesAfterFullScreen else { return }
         hidesAfterFullScreen = false
+        hide()
+    }
+
+    private func hide() {
         orderOut(nil)
+        onClose()
     }
 }

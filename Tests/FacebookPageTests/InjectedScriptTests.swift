@@ -183,11 +183,42 @@ final class InjectedScriptTests: XCTestCase {
         XCTAssertEqual(visible as? String, "undefined,undefined")
     }
 
-    func testNothingIsReportedOutsideMessages() async throws {
-        let test = try await TestPage(address: "https://www.facebook.com/")
-        try await test.run("show([\(alice)]); 0")
-        try await Task.sleep(for: .milliseconds(600))
-        XCTAssertEqual(test.reports, 0)
+    func testTheListReturnsToItsTopWhereNewMessagesAppear() async throws {
+        let test = try await TestPage()
+        try await test.show((1...40).map { "{ id: \(2000 + $0), name: 'Person \($0)', text: 'hi' }" }.joined(separator: ","))
+        XCTAssertEqual(test.isAtTop, true)
+
+        // Like Facebook, remove the rows far above the visible part and leave empty space for them.
+        try await test.run("""
+            const far = [...document.querySelectorAll('[role=row]')].slice(0, 11);
+            const spaces = far.map(() => Object.assign(document.createElement('div'), { style: 'height: 72px' }));
+            document.getElementById('side').scrollTop = 1800;
+            far.forEach((row, index) => row.replaceWith(spaces[index])); 0
+            """)
+        try await test.waitUntil { test.rows.count == 29 }
+        XCTAssertEqual(test.isAtTop, false)
+
+        test.page.showNewestChats()
+        try await test.waitUntil { (try? await test.run("document.getElementById('side').scrollTop")) as? Int == 0 }
+        try await test.run("document.querySelector('[role=row]').className = 'unread'; 0")
+        try await test.waitUntil { test.rows.first?.isUnread == true }
+        XCTAssertEqual(test.isAtTop, false, "back at the top, but the first rows are still missing")
+        try await test.run("spaces.forEach((space, index) => space.replaceWith(far[index])); 0")
+        try await test.waitUntil { test.rows.count == 40 }
+        XCTAssertEqual(test.isAtTop, true)
+    }
+
+    func testOnlyTheMainChatListIsReported() async throws {
+        for (path, isReported) in [
+            ("/messages", true), ("/messages/new/", true), ("/messages/t/1001/", true), ("/messages/e2ee/t/1001", true),
+            ("/messages/requests/", false), ("/messages/archived/t/1001/", false), ("/messages/e2ee/requests/t/1001/", false),
+            ("/messenger_media/", false), ("/alice.example", false),
+        ] {
+            let test = try await TestPage(address: "https://www.facebook.com" + path)
+            try await test.run("show([\(alice)]); 0")
+            try await Task.sleep(for: .milliseconds(400))
+            XCTAssertEqual(test.reports > 0, isReported, path)
+        }
     }
 
     // MARK: window.Notification

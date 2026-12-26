@@ -10,6 +10,7 @@ final class TestPage: NSObject, WKNavigationDelegate {
     let page = ChatPage(dataStore: .nonPersistent())
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 800), styleMask: .titled, backing: .buffered, defer: false)
     var rows: [ChatRow] = []
+    var isAtTop: Bool?
     var reports = 0
     var notifications: [PageNotification] = []
     /// Addresses handed to the browser.
@@ -32,7 +33,7 @@ final class TestPage: NSObject, WKNavigationDelegate {
         window.contentView = page.webView
         page.webView.navigationDelegate = self
         page.hidesTopBar = hidesTopBar
-        page.onChatList = { [weak self] in self?.rows = $0; self?.reports += 1 }
+        page.onChatList = { [weak self] in self?.rows = $0; self?.isAtTop = $1; self?.reports += 1 }
         page.onPageNotification = { [weak self] in self?.notifications.append($0) }
         page.onExternalLink = { [weak self] in self?.browser.append($0.absoluteString) }
 

@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         _ = watcher
         page.onExternalLink = { NSWorkspace.shared.open($0) }
+        window.onClose = { [page] in page.showNewestChats() }
         page.hidesTopBar = !Preferences.showsTopBar
         if page.webView.url == nil { page.loadMessages() }
         window.show()

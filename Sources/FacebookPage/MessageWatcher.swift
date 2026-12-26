@@ -16,7 +16,7 @@ public final class MessageWatcher {
         self.onAlert = onAlert
 
         page.onDocumentStart = { [weak self] in self?.engine.pageDidStartLoading() }
-        page.onChatList = { [weak self] rows in
+        page.onChatList = { [weak self] rows, _ in
             guard let self else { return }
             engine.receive(rows, attention: attention, now: .now).forEach(self.onAlert)
         }

@@ -91,8 +91,11 @@ public struct NotificationEngine: Sendable {
     static let settlingTime: TimeInterval = 10
     /// How long a page notification waits for the chat list to report the same message.
     public static let holdTime: TimeInterval = 1.5
-    /// How long a report from one source can cancel its twin from the other.
+    /// How long a report from the list can cancel the page's notification for the same message.
     static let pairingTime: TimeInterval = 30
+    /// How long the list may take to report a message that was already shown for the page. While the
+    /// list is scrolled down, the newest chats are not on the page. Covers all that looks recent.
+    static let lateReportTime: TimeInterval = 240
     /// New text and its bold style can arrive in separate updates this far apart.
     static let splitUpdateTime: TimeInterval = 10
     private static let maxJudgedKeys = 20
@@ -148,6 +151,7 @@ public struct NotificationEngine: Sendable {
         // After sleep, a message labelled "2h" can still be newer than our last look.
         let recentLimit = 2 + Int(now.timeIntervalSince(lastLookAt ?? now) / 60)
         let overtakers = Self.overtakers(in: rows, previousOrder: order)
+        let wasListed = Set(order)
 
         var alerts: [MessageAlert] = []
         for row in rows {
@@ -156,7 +160,12 @@ public struct NotificationEngine: Sendable {
 
             var chat = chats[row.thread] ?? Chat(textKey: row.textKey)
             let textChanged = chat.textKey != row.textKey
-            if textChanged { chat.changedAt = now }
+            if textChanged {
+                // Facebook removes rows far outside the visible part of the list. One that returns
+                // may have changed long ago, so it has to look recent, like a chat never seen before.
+                let isReturning = !isSettling && !wasListed.contains(row.thread)
+                chat.changedAt = isReturning ? nil : now
+            }
             let hasNewText = chat.changedAt.map { now.timeIntervalSince($0) < Self.splitUpdateTime } ?? false
 
             // The page may treat the open chat as read even though nobody is looking at it.
@@ -247,7 +256,7 @@ public struct NotificationEngine: Sendable {
 
     private mutating func forgetOldReports(now: Date) {
         listReports.removeAll { now.timeIntervalSince($0.at) > Self.pairingTime }
-        shownFromPage.removeAll { now.timeIntervalSince($0.at) > Self.pairingTime }
+        shownFromPage.removeAll { now.timeIntervalSince($0.at) > Self.lateReportTime }
     }
 
     static func isSameMessage(_ row: ChatRow, _ notification: PageNotification) -> Bool {

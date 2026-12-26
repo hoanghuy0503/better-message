@@ -5,15 +5,18 @@ import XCTest
 final class PageMessageTests: XCTestCase {
     func testDropsAnythingMalformed() {
         let bad: [Any] = [
-            "text", 1, [String: Any](), ["kind": "cookies"], ["kind": "chatList"], ["kind": "chatList", "rows": "x"],
-            ["kind": "chatList", "rows": Array(repeating: ["path": "/messages/t/1/"], count: 201)],
+            "text", 1, [String: Any](), ["kind": "cookies"], ["kind": "chatList", "isAtTop": true],
+            ["kind": "chatList", "rows": "x", "isAtTop": true], ["kind": "chatList", "rows": [[String: Any]]()],
+            ["kind": "chatList", "rows": Array(repeating: ["path": "/messages/t/1/"], count: 201), "isAtTop": true],
             ["kind": "notification", "title": "no id"], ["kind": "notification", "id": 1],
+            ["kind": "link"], ["kind": "link", "url": 5], ["kind": "link", "url": ""],
+            ["kind": "link", "url": "https://example.com/" + String(repeating: "x", count: 10_000)],
         ]
         for body in bad { XCTAssertNil(PageMessage(body: body), "\(body)") }
     }
 
     func testKeepsOnlyRowsWithAValidChat() {
-        let message = PageMessage(body: ["kind": "chatList", "rows": [
+        let message = PageMessage(body: ["kind": "chatList", "isAtTop": false, "rows": [
             ["path": "/messages/t/1001/", "unread": true, "key": "a", "name": "Alice Example", "preview": "hi", "age": 3],
             ["path": "https://evil.com/messages/t/1/", "unread": true, "key": "b"],
             ["path": "/messages/t/1002/", "unread": "yes", "key": "c"],
@@ -22,7 +25,7 @@ final class PageMessageTests: XCTestCase {
         XCTAssertEqual(message, .chatList([ChatRow(
             thread: ChatThread(path: "/messages/t/1001/")!, isUnread: true, textKey: "a",
             name: "Alice Example", preview: "hi", ageInMinutes: 3
-        )]))
+        )], isAtTop: false))
     }
 
     func testCleansTextButKeepsEmojiAndVietnamese() {

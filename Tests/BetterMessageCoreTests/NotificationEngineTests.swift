@@ -254,6 +254,26 @@ final class NotificationEngineTests: XCTestCase {
         XCTAssertFalse(NotificationEngine.isSameMessage(empty, PageNotification(id: 1, title: "Bob Sample", body: "👍")))
     }
 
+    // MARK: Rows that leave the page and return
+
+    func testMessagesFoundByScrollingBackUpHaveToLookRecent() {
+        settle()
+        // While the list is scrolled down, the newest chats are not on the page.
+        for _ in 1...10 { see([row(group, "plan")], after: 60) }
+        let rows = [row(alice, "earlier", unread: true, age: 8), row(bob, "just now", unread: true, age: 0), row(group, "plan")]
+        XCTAssertEqual(see(rows), ["Bob Sample: just now"])
+        XCTAssertEqual(see(rows), [])
+    }
+
+    func testAMessageAlreadyShownForThePageIsNotRepeatedWhenItsRowReturns() {
+        settle()
+        see([row(group, "plan")])
+        notify("Alice Example", "lunch?")
+        XCTAssertEqual(release().map(\.text), ["lunch?"])
+        see([row(group, "plan")], after: 60)
+        XCTAssertEqual(see([row(alice, "lunch?", unread: true, age: 1), row(bob, "yo"), row(group, "plan")], after: 30), [])
+    }
+
     // MARK: List order
 
     func testOvertakersIgnorePinnedChatsOnTop() {

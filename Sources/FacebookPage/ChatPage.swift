@@ -8,7 +8,8 @@ public final class ChatPage: NSObject {
     public let webView: WKWebView
 
     public var onDocumentStart: () -> Void = {}
-    public var onChatList: ([ChatRow]) -> Void = { _ in }
+    /// The rows the page holds, and whether they start with the most recent chat.
+    public var onChatList: ([ChatRow], _ isAtTop: Bool) -> Void = { _, _ in }
     public var onPageNotification: (PageNotification) -> Void = { _ in }
     /// An address that belongs in the user's browser.
     public var onExternalLink: (URL) -> Void = { _ in }
@@ -78,6 +79,12 @@ public final class ChatPage: NSObject {
         if openThread != thread { webView.load(URLRequest(url: thread.url)) }
     }
 
+    /// Scrolls the chat list back to its top, where new messages appear. Call when the user is done
+    /// with the window. The list also does this by itself after a minute or two without use.
+    public func showNewestChats() {
+        call("window.betterMessage?.showNewestChats()")
+    }
+
     /// Lets the page react to a click on a notification whose chat is unknown.
     public func clickPageNotification(id: Int) {
         call("window.betterMessage?.clickNotification(id)", ["id": id])
@@ -85,7 +92,7 @@ public final class ChatPage: NSObject {
 
     fileprivate func receive(_ message: PageMessage) {
         switch message {
-        case .chatList(let rows): onChatList(rows)
+        case .chatList(let rows, let isAtTop): onChatList(rows, isAtTop)
         case .notification(let notification): onPageNotification(notification)
         case .feed: if feedRedirects.allowsRedirect(now: .now) { loadMessages() }
         case .link(let url): follow(url)

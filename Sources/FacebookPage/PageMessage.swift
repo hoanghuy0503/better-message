@@ -6,7 +6,8 @@ import Foundation
 /// The page is not trusted. Anything malformed is dropped, text is cleaned and shortened, and chat
 /// addresses only survive as a validated `ChatThread`.
 enum PageMessage: Equatable {
-    case chatList([ChatRow])
+    /// `isAtTop` is false if the most recent chats may be missing.
+    case chatList([ChatRow], isAtTop: Bool)
     case notification(PageNotification)
     /// The news feed is showing.
     case feed
@@ -22,8 +23,9 @@ enum PageMessage: Equatable {
         guard let body = body as? [String: Any] else { return nil }
         switch body["kind"] as? String {
         case "chatList":
-            guard let rows = body["rows"] as? [[String: Any]], rows.count <= Self.maxRows else { return nil }
-            self = .chatList(rows.compactMap(Self.row))
+            guard let rows = body["rows"] as? [[String: Any]], rows.count <= Self.maxRows,
+                  let isAtTop = body["isAtTop"] as? Bool else { return nil }
+            self = .chatList(rows.compactMap(Self.row), isAtTop: isAtTop)
         case "notification":
             guard let id = body["id"] as? Int, let title = body["title"] as? String else { return nil }
             self = .notification(PageNotification(
