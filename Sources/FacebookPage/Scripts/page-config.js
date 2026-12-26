@@ -8,9 +8,14 @@ const PAGE = Object.freeze({
   // The bar across the top of every Facebook page. The login page uses the same role for its left
   // half, so this must only be hidden on message pages.
   topBar: '[role="banner"]:not([role="main"] *)',
+  // Inside the bar: the button that closes a photo or video. It is always there, next to the logo in
+  // the left corner, but marked as hidden while nothing is open. Read in Facebook's own scripts.
+  // UNVERIFIED on an open photo.
+  closeButton: '> :first-child [role="button"]:not([aria-hidden="true"])',
   // The page leaves this much room for the bar. Facebook sets it on the root element and again on
   // elements that switch between light and dark.
   topBarHeight: '--header-height',
+  usualTopBarHeight: '56px',
   topBarHeightOwners: ':root, .__fb-light-mode, .__fb-dark-mode',
   // An invisible message for screen readers, placed right after the app. Without the bar the app
   // fills the window, so this ends up just below it and makes the page scroll by one pixel.

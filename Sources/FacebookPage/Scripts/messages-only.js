@@ -20,7 +20,10 @@ function addStyle(css) {
 // --- The top bar
 
 const setTopBarStyle = addStyle(`
-  ${PAGE.topBar} { display: none !important; }
+  /* The button that closes a photo is part of the bar. While a photo is open, only that button shows. */
+  ${PAGE.topBar}:not(:has(${PAGE.closeButton})) { display: none !important; }
+  ${PAGE.topBar} * { visibility: hidden !important; ${PAGE.topBarHeight}: ${PAGE.usualTopBarHeight} !important; }
+  ${PAGE.topBar} ${PAGE.closeButton}, ${PAGE.topBar} ${PAGE.closeButton} * { visibility: visible !important; }
   ${PAGE.topBarHeightOwners} { ${PAGE.topBarHeight}: 0px !important; }
   ${PAGE.announcement} { position: fixed !important; }
   /* No empty scroll bar next to the chat. The second :root outranks Facebook's own rule. */

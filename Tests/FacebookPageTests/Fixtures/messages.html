@@ -12,7 +12,11 @@
   .page { overflow-y: scroll !important }
   .page .content { overflow-y: visible !important }
   body { margin: 0 }
-  #bar { position: fixed; top: 0; left: 0; width: 100%; height: 56px; z-index: 1; background: #ddd }
+  #corner { position: fixed; top: 0; left: 0; margin-left: 16px; height: var(--header-height); z-index: 3; display: flex; align-items: center }
+  #bar { position: fixed; top: 0; left: 0; width: 100%; height: 56px; z-index: 2; background: #ddd }
+  #close { width: 40px; height: 40px; background: #999 }
+  #close[aria-hidden="true"] { opacity: 0; pointer-events: none }
+  #photo { position: fixed; inset: 0; z-index: 1; background: black }
   #app { position: relative; height: calc(100vh - var(--header-height)) }
   #side, #conversation { position: absolute; top: var(--header-height); height: calc(100vh - var(--header-height)); overflow: auto }
   #side { left: 0; width: 360px }
@@ -30,12 +34,16 @@
 </style>
 <body class="content">
 <div><div>
-  <div role="banner"><div id="bar"><a id="home" href="/">Home</a></div></div>
+  <div role="banner">
+    <div id="corner"><div id="close" role="button" tabindex="0" aria-label="Close" aria-hidden="true"></div><a id="home" href="/">Home</a></div>
+    <div id="bar"><div id="account" role="button" tabindex="0" aria-label="Account"></div></div>
+  </div>
   <div id="app">
     <div id="side" role="navigation"><div role="grid" aria-label="Chats" id="list"></div></div>
     <div id="conversation" role="main"></div>
   </div>
   <div id="alert" role="alert"><span></span></div>
+  <div id="photo" role="dialog" aria-label="Photo" hidden></div>
 </div></div>
 <script>
   // Like Facebook, switch chats without loading a new document.
@@ -46,6 +54,14 @@
     event.preventDefault();
     history.pushState(null, '', link.getAttribute('href'));
   });
+
+  // Like Facebook, show a photo above the chat, and the button that closes it in the top bar.
+  function showPhoto(isOpen) {
+    history.pushState(null, '', isOpen ? '/messenger_media/?thread_id=1001' : '/messages/t/1001/');
+    document.getElementById('photo').hidden = !isOpen;
+    document.getElementById('close').setAttribute('aria-hidden', String(!isOpen));
+  }
+  document.getElementById('close').addEventListener('click', () => showPhoto(false));
 
   // The rest is used by the tests to put the page into a given state.
   function show(chats) {

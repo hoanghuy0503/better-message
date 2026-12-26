@@ -68,6 +68,33 @@ final class MessagesOnlyTests: XCTestCase {
         XCTAssertEqual(nested, 0, "a light or dark section sets the height again")
     }
 
+    func testAPhotoCanBeClosedWithTheButtonInTheTopBar() async throws {
+        let test = try await TestPage(address: messages + "t/1001/")
+        var isButtonVisible = try await isVisible("#close", in: test)
+        XCTAssertFalse(isButtonVisible, "no photo is open")
+
+        try await test.run("showPhoto(true); 0")
+        try await Task.sleep(for: .milliseconds(300))
+        let box = try await test.run("""
+            (() => { const box = document.getElementById('close').getBoundingClientRect();
+              return [box.left, box.top, box.width, box.height]; })()
+            """) as? [Int]
+        XCTAssertEqual(box, [16, 8, 40, 40], "in its usual place, not cut off by the window")
+        for selector in ["#home", "#bar", "#account"] {
+            let isRestVisible = try await isVisible(selector, in: test)
+            XCTAssertFalse(isRestVisible, selector)
+        }
+        let top = try await test.run("document.elementFromPoint(600, 28).id") as? String
+        XCTAssertEqual(top, "photo", "the photo's own buttons are not covered")
+
+        try await test.click("#close")
+        try await test.waitUntil { await (try? self.isVisible("#photo", in: test)) == false }
+        isButtonVisible = try await isVisible("#close", in: test)
+        XCTAssertFalse(isButtonVisible, "the photo is closed")
+        let layout = try await layout(test)
+        XCTAssertEqual(layout[0], 0, "top of the chat")
+    }
+
     func testPagesTallerThanTheWindowStillScroll() async throws {
         let test = try await TestPage()
         try await test.run("document.body.insertAdjacentHTML('beforeend', '<div style=\"height: 3000px\"></div>'); scrollTo(0, 500); 0")
