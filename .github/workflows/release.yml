@@ -1,0 +1,45 @@
+# Pushing a version tag such as v0.1.0 builds the app and prepares a draft release with the .dmg
+# and its SHA-256 checksum. Nothing is public until a maintainer publishes the draft by hand.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions: {}
+
+jobs:
+  draft:
+    runs-on: macos-26 # Apple Silicon
+    timeout-minutes: 30
+    permissions:
+      contents: write # To create the draft release.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches the app's version
+        run: |
+          version="$(./build.sh version)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in App/Info.plist"
+            exit 1
+          fi
+
+      - name: Test
+        run: ./build.sh test
+
+      - name: Package
+        run: ./build.sh dmg
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: >-
+            This app is not notarized by Apple. The README explains how to open it.
+            To check the download, run `shasum -a 256 -c` on the .sha256 file.
+        run: >-
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag
+          --title "Better Message $GITHUB_REF_NAME" --notes "$NOTES"
+          build/*.dmg build/*.dmg.sha256
