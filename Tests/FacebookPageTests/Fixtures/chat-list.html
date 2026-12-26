@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Invented chat list for tests</title>
+<!--
+  Every person and message here is made up. The structure is an approximation of Facebook's chat
+  list written by hand; it was not copied from a real account.
+-->
+<style>
+  .name { font-weight: 500 }
+  .text { font-weight: 400 }
+  .unread .text { font-weight: 600 }
+  .for-screen-readers { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+</style>
+<div role="navigation"><div role="grid" id="list"></div></div>
+<div role="main" id="conversation"></div>
+<script>
+  // Used by the tests to put the page into a given state.
+  function show(chats) {
+    document.getElementById('list').replaceChildren(...chats.map(row));
+  }
+
+  function row({ id, name, text, time, timeLabel, unread, encrypted, badge, hint }) {
+    const path = `/messages/${encrypted ? 'e2ee/' : ''}t/${id}/`;
+    const row = document.createElement('div');
+    row.setAttribute('role', 'row');
+    row.className = unread ? 'unread' : '';
+    row.innerHTML = `
+      <div role="gridcell">
+        <a role="link" tabindex="0" href="${path}">
+          <div><img alt="" width="1" height="1"></div>
+          <div>
+            ${hint ? `<div class="for-screen-readers">${hint}</div>` : ''}
+            <span dir="auto" class="name"><span>${name}</span></span>
+            <div>
+              <span dir="auto" class="text"><span>${text}</span></span>
+              <span aria-hidden="true"> · </span>
+              <span><abbr ${timeLabel ? `aria-label="${timeLabel}"` : ''}><span>${time ?? ''}</span></abbr></span>
+            </div>
+          </div>
+          ${badge ? `<div aria-label="${badge}"></div>` : ''}
+        </a>
+        <div role="button" aria-label="More options for ${name}"></div>
+      </div>`;
+    // Like Facebook, switch chats without loading a new document.
+    row.querySelector('a').addEventListener('click', (event) => {
+      event.preventDefault();
+      window.clicks = (window.clicks ?? 0) + 1;
+      history.pushState(null, '', path);
+    });
+    return row;
+  }
+</script>
+</html>

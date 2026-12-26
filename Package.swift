@@ -8,6 +8,25 @@ let package = Package(
         // Pure logic: URL policy and the rules that decide what becomes a notification.
         .target(name: "BetterMessageCore"),
 
+        // Everything that knows how Facebook's page is built: selectors, text markers,
+        // injected JavaScript and the bridge. When Facebook changes, only this target should.
+        // The scripts are compiled into the binary, so the code signature covers them.
+        .target(
+            name: "FacebookPage",
+            dependencies: ["BetterMessageCore"],
+            resources: [
+                .embedInCode("Scripts/page-config.js"),
+                .embedInCode("Scripts/notification-shim.js"),
+                .embedInCode("Scripts/chat-list-observer.js"),
+            ]
+        ),
+
         .testTarget(name: "BetterMessageCoreTests", dependencies: ["BetterMessageCore"]),
+        // Runs the real scripts in a real WKWebView against invented pages. No network, no account.
+        .testTarget(
+            name: "FacebookPageTests",
+            dependencies: ["FacebookPage", "BetterMessageCore"],
+            exclude: ["Fixtures"]
+        ),
     ]
 )

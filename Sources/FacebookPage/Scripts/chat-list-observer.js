@@ -1,0 +1,182 @@
+// Watches the chat list and reports it to the app. Runs in an isolated content world: page scripts
+// cannot see or call anything here.
+//
+// This file only describes what the page shows. Every decision about what is new is made in Swift
+// (NotificationEngine). The text of a chat that has been read never leaves the page.
+
+const bridge = window.webkit.messageHandlers[SETTINGS.handler];
+const MAX_ROWS = 200;
+const MAX_NAME = 100;
+const MAX_PREVIEW = 300;
+
+// --- Reading one row
+
+function threadPathOf(link) {
+  if (link.origin !== location.origin || !PAGE.threadPath.test(link.pathname)) return null;
+  return link.pathname.replace(/\/?$/, '/');
+}
+
+// Text meant only for screen readers is squeezed into a box of a pixel or less.
+function isVisuallyHidden(element) {
+  const box = element.getBoundingClientRect();
+  return box.width <= 1 || box.height <= 1;
+}
+
+// Splits a row into its visible pieces of text: the name, then the last message.
+function textBlocksIn(link, timeLabel) {
+  const blocks = [];
+  let current = null;
+  const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (timeLabel?.contains(node)) continue;
+    const parent = node.parentElement;
+    let textBlock = parent.closest(PAGE.textBlock);
+    if (!link.contains(textBlock)) textBlock = null;
+
+    let text;
+    if (node.nodeType === Node.TEXT_NODE) {
+      text = node.data;
+    } else if (node.localName === 'img' && node.alt && textBlock) {
+      text = node.alt; // Emoji inside text are images.
+    } else {
+      continue;
+    }
+
+    if (PAGE.separator.test(text)) { current = null; continue; }
+    const container = textBlock ?? parent;
+    if (current?.container !== container) {
+      if (!text.trim() || isVisuallyHidden(parent)) continue;
+      current = { container, text: '', isBold: false };
+      blocks.push(current);
+    }
+    current.text += text;
+    if (text.trim() && Number(getComputedStyle(parent).fontWeight) >= PAGE.boldWeight) current.isBold = true;
+  }
+
+  for (const block of blocks) block.text = block.text.replace(/\s+/g, ' ').trim();
+  return blocks;
+}
+
+function ageInMinutes(label) {
+  for (const [pattern, minutes] of PAGE.ages) {
+    const match = label?.trim().match(pattern);
+    if (match) return minutes * Number(match[1] ?? 0);
+  }
+  return null;
+}
+
+function isMuted(link) {
+  const row = link.closest('[role="row"], li') ?? link;
+  return [row, ...row.querySelectorAll(PAGE.labelled)].some((element) =>
+    ['aria-label', 'title', 'alt'].some((name) => PAGE.mutedLabel.test(element.getAttribute(name) ?? '')));
+}
+
+// A salted 53-bit hash (cyrb53, public domain). Native code compares it to notice a new message in
+// a chat without being given the text.
+function keyFor(text) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (const char of SETTINGS.salt + text) {
+    const code = char.codePointAt(0);
+    a = Math.imul(a ^ code, 2654435761);
+    b = Math.imul(b ^ code, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+
+function readRow(link, path) {
+  const timeLabel = link.querySelector(PAGE.timeLabel);
+  const blocks = textBlocksIn(link, timeLabel);
+  let age = ageInMinutes(timeLabel?.textContent) ?? ageInMinutes(timeLabel?.getAttribute('aria-label'));
+  if (!timeLabel && blocks.length > 2) {
+    age = ageInMinutes(blocks.at(-1).text);
+    if (age !== null) blocks.pop();
+  }
+  const [name, ...message] = blocks;
+  if (!name || message.length === 0) return null;
+
+  const preview = message.map((block) => block.text).join(' ');
+  if (PAGE.typing.test(preview)) return null;
+
+  const unread = message.some((block) => block.isBold);
+  const isOpen = path === location.pathname.replace(/\/?$/, '/');
+  // The open chat may count as read while nobody is looking, so the app still needs its text then.
+  const needsText = unread || (isOpen && !document.hasFocus());
+  return {
+    path,
+    unread,
+    muted: isMuted(link),
+    own: PAGE.ownMessage.test(preview),
+    key: keyFor(preview),
+    age,
+    name: needsText ? name.text.slice(0, MAX_NAME) : '',
+    preview: needsText ? preview.slice(0, MAX_PREVIEW) : '',
+  };
+}
+
+function readChatList() {
+  const rows = new Map();
+  for (const link of document.querySelectorAll(PAGE.chatLinks)) {
+    if (rows.size >= MAX_ROWS) break;
+    const path = threadPathOf(link);
+    // Links that open a new tab were pasted into a message; they are not part of the list.
+    if (!path || rows.has(path) || link.target === '_blank') continue;
+    const row = readRow(link, path);
+    if (row) rows.set(path, row);
+  }
+  return [...rows.values()];
+}
+
+// --- Reporting changes
+
+let lastReport = '';
+
+function report() {
+  if (!location.pathname.startsWith('/messages')) return;
+  const rows = readChatList();
+  const summary = JSON.stringify(rows);
+  if (summary === lastReport) return;
+  lastReport = summary;
+  bridge.postMessage({ kind: 'chatList', rows });
+}
+
+let isScheduled = false;
+
+function scheduleReport() {
+  if (isScheduled) return;
+  isScheduled = true;
+  setTimeout(() => { isScheduled = false; report(); }, 250);
+}
+
+new MutationObserver(scheduleReport).observe(document, {
+  subtree: true, childList: true, characterData: true,
+  attributes: true, attributeFilter: ['class', 'href', 'aria-label'],
+});
+
+// Styles can change without a DOM change, and the app needs to know the list is still being
+// watched, so report once a minute even if nothing happened.
+setInterval(() => { lastReport = ''; report(); }, 60_000);
+
+// --- Notifications from the page (see notification-shim.js)
+
+window.addEventListener(SETTINGS.notifyEvent, (event) => {
+  try {
+    const { id, title, body, path } = JSON.parse(event.detail);
+    bridge.postMessage({ kind: 'notification', id, title, body, path });
+  } catch { /* Not from the shim. */ }
+});
+
+// --- Called by the app after the user clicks a notification
+
+window.betterMessage = Object.freeze({
+  openThread(path) {
+    const link = [...document.querySelectorAll(PAGE.chatLinks)].find((link) => threadPathOf(link) === path);
+    link?.click();
+    return Boolean(link);
+  },
+  clickNotification(id) {
+    window.dispatchEvent(new CustomEvent(SETTINGS.clickEvent, { detail: id }));
+  },
+});
