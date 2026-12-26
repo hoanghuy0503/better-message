@@ -145,15 +145,19 @@ final class InjectedScriptTests: XCTestCase {
     func testStructureReportContainsNoNamesOrMessages() async throws {
         let test = try await TestPage()
         try await test.show("""
-            { id: 1001, name: 'Alice Example', text: 'secret 1234', time: '5m', unread: true, badge: 'Muted' },
-            { id: 1002, name: 'Nguyễn Văn Mẫu', text: 'Bạn: bí mật', time: '2 giờ' }
+            { id: 1001, name: 'Alice Example 🌵', text: 'secret 1234 👩‍👩‍👧❤️ €', time: '5m', unread: true, badge: 'Muted' },
+            { id: 1002, name: 'Nguyễn Văn Mẫu', text: 'Bạn: bí mật <img alt="🎂">', time: '2 giờ' }
             """)
-        let file = URL(filePath: #filePath).appending(path: "../../../Tools/describe-chat-list.js").standardized
+        let file = URL(filePath: #filePath).appending(path: "../../../Tools/describe-page.js").standardized
         let report = try await test.run(String(contentsOf: file, encoding: .utf8)) as? String ?? ""
         for word in ["Alice", "Example", "secret", "1234", "Nguyễn", "Mẫu", "mật", "1001", "1002"] {
             XCTAssertFalse(report.contains(word), word)
         }
-        for detail in ["chat links: 2", "aria-label=\"Muted\"", "text \"Bạn: □ □\" weight=400", "weight=600"] {
+        XCTAssertFalse(report.unicodeScalars.contains { $0.properties.isEmojiPresentation || $0 == "❤" || $0 == "€" })
+        for detail in [
+            "chat links: 2", "top bar: hidden, room for it: 0px", "page: 1200x800, conversation: from 0 to 800",
+            "aria-label=\"Muted\"", "text \"□ # ◇ ◇\" weight=600", "text \"Bạn: □ □\" weight=400", "alt=\"◇\"",
+        ] {
             XCTAssertTrue(report.contains(detail), "\(detail) missing from:\n\(report)")
         }
     }

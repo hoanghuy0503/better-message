@@ -2,7 +2,7 @@
 //
 // Rules: no hashed class names, and text patterns must cover English and Vietnamese.
 // "UNVERIFIED" marks an assumption nobody has checked on the live page yet.
-// Tools/describe-chat-list.js prints the real structure without any names or messages.
+// Tools/describe-page.js prints the real structure without any names or messages.
 
 const PAGE = Object.freeze({
   // The bar across the top of every Facebook page. The login page uses the same role for its left

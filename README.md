@@ -68,9 +68,9 @@ been built and tested with Xcode 27 on macOS 27.
 
 ## Report a problem without sharing your chats
 
-Please do not post screenshots or copied page content. `Tools/describe-chat-list.js` describes how the
-chat list is built with every name, message, link and picture left out. Its first lines explain how to run
-it. Read the result yourself before you share it.
+Please do not post screenshots or copied page content. `Tools/describe-page.js` describes how the page is
+built, with every name, message, link and picture left out. Its first lines explain how to run it. Read the
+result yourself before you share it.
 
 ## License
 

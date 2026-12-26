@@ -1,4 +1,4 @@
-// Describes how Facebook builds the chat list, without names, messages, links or pictures.
+// Describes how Facebook builds its messages page, without names, messages, links or pictures.
 //
 // Use it to check the assumptions in Sources/FacebookPage/Scripts/page-config.js, or to report a
 // problem without sharing your chats:
@@ -9,13 +9,17 @@
 //   4. Paste this file into the Console and press Return.
 //   5. Read the result yourself before you share it.
 (() => {
-  // Only these interface words are printed. Every other word becomes □.
+  // Only these interface words are printed. Every other word becomes □, every number #, and every
+  // emoji or unusual sign ◇.
   const words = new Set(`muted mute unmute notification notifications off unread read mark as message messages active
     now menu more options pinned pin seen sent delivered typing minute minutes hour hours day days week weeks ago you
     đã tắt bật thông báo tiếng chưa đọc đánh dấu là tin nhắn đang hoạt động ghim xem gửi tùy chọn khác nhập soạn phút
     giờ ngày tuần trước vừa xong bạn`.split(/\s+/));
-  const redact = (text) => text.trim().replace(/[\p{L}\p{M}\p{N}_]+/gu, (word) =>
-    words.has(word.toLowerCase()) ? word : /^\d+$/.test(word) ? '#' : '□');
+  const redact = (text) => text.trim()
+    .replace(/[\u200d\ufe0e\ufe0f]/g, '') // Invisible parts of emoji.
+    .replace(/[\p{L}\p{M}\p{N}_]+/gu, (word) =>
+      words.has(word.toLowerCase()) ? word : /^\d+$/.test(word) ? '#' : '□')
+    .replace(/[^\p{L}\p{M}\s□#.,:;!?…·•'"()/+-]+/gu, '◇');
 
   function describe(node, depth) {
     const indent = '  '.repeat(depth);
@@ -40,8 +44,14 @@
   }
 
   const links = [...document.querySelectorAll('a[href*="/t/"]')].filter((link) => link.textContent.trim());
+  const root = document.documentElement;
+  const bars = [...document.querySelectorAll('[role="banner"]')].map((bar) => bar.checkVisibility() ? 'shown' : 'hidden');
+  const main = document.querySelector('[role="main"]')?.getBoundingClientRect();
   const report = [
-    `chat links: ${links.length}, language: ${document.documentElement.lang}, window width: ${innerWidth}`,
+    `chat links: ${links.length}, language: ${root.lang}`,
+    `top bar: ${bars.join(' ') || 'none'}, room for it: ${getComputedStyle(root).getPropertyValue('--header-height')}`,
+    `window: ${innerWidth}x${innerHeight}, page: ${root.clientWidth}x${root.scrollHeight}, `
+      + `conversation: from ${Math.round(main?.top)} to ${Math.round(main?.bottom)}`,
     ...links.slice(0, 8).flatMap((link, index) =>
       [`--- row ${index + 1}`, ...describe(link.closest('[role="row"], li') ?? link, 0)]),
   ].join('\n');
