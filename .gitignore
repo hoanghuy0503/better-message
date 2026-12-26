@@ -1,0 +1,30 @@
+# Build output
+.build/
+build/
+*.app
+*.dSYM/
+DerivedData/
+.swiftpm/
+*.xcodeproj/
+xcuserdata/
+
+# macOS
+.DS_Store
+
+# Never commit secrets, signing material or captured pages
+*.p12
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+*.keychain*
+*.pem
+*.key
+.env*
+*.har
+*.webarchive
+*.binarycookies
+private/
+
+# Local tool settings
+.claude/
