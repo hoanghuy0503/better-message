@@ -1,4 +1,4 @@
-import BetterMessageCore
+@testable import BetterMessageCore
 import XCTest
 
 final class URLPolicyTests: XCTestCase {
@@ -29,6 +29,102 @@ final class URLPolicyTests: XCTestCase {
         XCTAssertFalse(accepts(true, "https", "www.facebook.com", 8443), "unusual port")
         XCTAssertFalse(accepts(true, "https", "facebook.com.evil.com", 0), "lookalike host")
         XCTAssertFalse(accepts(true, "about", "", 0))
+    }
+
+    // MARK: Where an address opens
+
+    private func destination(_ address: String, isLink: Bool = true) -> URLPolicy.Destination {
+        URLPolicy.destination(of: URL(string: address)!, isLink: isLink)
+    }
+
+    func testMessagesStayInTheApp() {
+        for address in [
+            "https://www.facebook.com/messages/", "https://www.facebook.com/messages", "https://facebook.com/messages/t/1001",
+            "https://www.facebook.com/messages/e2ee/t/1001/", "https://www.facebook.com/messages/requests/?x=1#y",
+            "https://www.facebook.com/messenger_media/?attachment_id=1&thread_id=2",
+        ] {
+            XCTAssertEqual(destination(address), .app(URL(string: address)!), address)
+            XCTAssertTrue(URLPolicy.isMessagesPage(URL(string: address)!), address)
+        }
+    }
+
+    func testOtherFacebookLinksOpenInTheBrowser() {
+        for address in [
+            "https://www.facebook.com/", "https://www.facebook.com/alice.example", "https://www.facebook.com/profile.php?id=1001",
+            "https://www.facebook.com/groups/1/", "https://www.facebook.com/reel/1", "https://www.facebook.com/messagesfan",
+            "https://www.facebook.com/loginfan", "https://www.facebook.com/help/", "https://www.facebook.com/privacy/policy/",
+            "https://www.facebook.com/groupcall/LINK:example/", "http://www.facebook.com/messages/t/1001/",
+        ] {
+            XCTAssertEqual(destination(address), .browser(URL(string: address)!), address)
+            XCTAssertFalse(URLPolicy.isMessagesPage(URL(string: address)!), address)
+        }
+    }
+
+    func testAccountPagesAreNeverSentAway() {
+        for address in [
+            "https://www.facebook.com/login.php?next=x", "https://www.facebook.com/login/device-based/regular/login/",
+            "https://www.facebook.com/checkpoint/1501/x/", "https://www.facebook.com/two_step_verification/two_factor/?flow=x",
+            "https://www.facebook.com/two_factor/remember_browser/", "https://www.facebook.com/auth_platform/codesubmit/",
+            "https://www.facebook.com/recover/initiate/", "https://www.facebook.com/privacy/consent/?flow=x",
+        ] {
+            XCTAssertEqual(destination(address), .app(URL(string: address)!), address)
+        }
+    }
+
+    func testFacebookMayMoveItsOwnPageAnywhereOnFacebook() {
+        for address in ["https://www.facebook.com/", "https://www.facebook.com/some_new_login_step/", "https://m.facebook.com/x"] {
+            XCTAssertEqual(destination(address, isLink: false), .app(URL(string: address)!), address)
+        }
+        XCTAssertEqual(destination("https://example.com/", isLink: false), .browser(URL(string: "https://example.com/")!))
+    }
+
+    func testLookalikeHostsNeverOpenInTheApp() {
+        for address in [
+            "https://facebook.com.evil.com/messages/", "https://www.facebook.com@evil.com/messages/", "https://evilfacebook.com/login",
+            "http://www.facebook.com/login", "https://messenger.com/t/1",
+        ] {
+            for isLink in [true, false] {
+                XCTAssertEqual(destination(address, isLink: isLink), .browser(URL(string: address)!), address)
+            }
+        }
+    }
+
+    func testOnlyWebAndMailAddressesLeaveTheApp() {
+        XCTAssertEqual(destination("mailto:alice@example.com"), .browser(URL(string: "mailto:alice@example.com")!))
+        for address in [
+            "file:///etc/passwd", "javascript:alert(1)", "data:text/html,x", "about:blank", "ftp://example.com/", "tel:123",
+            "x-apple.systempreferences:x", "blob:https://www.facebook.com/1-2-3",
+        ] {
+            for isLink in [true, false] { XCTAssertEqual(destination(address, isLink: isLink), .nowhere, address) }
+        }
+    }
+
+    func testUnwrapsFacebooksRedirectLinks() {
+        func wrap(_ target: String, _ host: String = "l.facebook.com") -> String {
+            "https://\(host)/l.php?u=\(target.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!)&h=AT0x&s=1"
+        }
+        let target = "https://example.com/a%20b?q=1%262&r=c+d#part"
+        for host in ["l.facebook.com", "lm.facebook.com", "www.facebook.com"] {
+            XCTAssertEqual(destination(wrap(target, host)), .browser(URL(string: target)!), host)
+        }
+        XCTAssertEqual(destination(wrap(target), isLink: false), .browser(URL(string: target)!))
+        XCTAssertEqual(destination(wrap(wrap(wrap(target)))), .browser(URL(string: target)!), "wrapped several times")
+        XCTAssertEqual(
+            destination(wrap("https://vi.wikipedia.org/wiki/Tiếng_Việt")),
+            .browser(URL(string: "https://vi.wikipedia.org/wiki/Ti%E1%BA%BFng_Vi%E1%BB%87t")!)
+        )
+        let chat = "https://www.facebook.com/messages/t/1001/"
+        XCTAssertEqual(destination(wrap(chat)), .app(URL(string: chat)!), "a wrapped link to a chat")
+    }
+
+    func testRedirectLinksWithoutAWebTargetAreLeftAlone() {
+        for query in ["", "?h=x", "?u=", "?u=javascript%3Aalert(1)", "?u=file%3A%2F%2F%2Fetc%2Fpasswd", "?u=%2Fmessages%2F", "?u=https%3A%2F%2F"] {
+            let address = "https://l.facebook.com/l.php" + query
+            XCTAssertEqual(destination(address), .browser(URL(string: address)!), address)
+        }
+        // Only Facebook's own redirect page is unwrapped.
+        let other = "https://l.facebook.com.evil.com/l.php?u=https%3A%2F%2Fexample.com%2F"
+        XCTAssertEqual(destination(other), .browser(URL(string: other)!))
     }
 }
 
