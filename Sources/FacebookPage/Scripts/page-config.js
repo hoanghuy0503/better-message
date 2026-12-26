@@ -10,7 +10,6 @@ const PAGE = Object.freeze({
   topBar: '[role="banner"]:not([role="main"] *)',
   // Inside the bar: the button that closes a photo or video. It is always there, next to the logo in
   // the left corner, but marked as hidden while nothing is open. Read in Facebook's own scripts.
-  // UNVERIFIED on an open photo.
   closeButton: '> :first-child [role="button"]:not([aria-hidden="true"])',
   // The page leaves this much room for the bar. Facebook sets it on the root element and again on
   // elements that switch between light and dark.
