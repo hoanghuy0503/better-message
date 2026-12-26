@@ -5,9 +5,19 @@ A small macOS app that shows Facebook's messages page in its own window, without
 > **Unofficial.** Better Message is an independent project. It is not affiliated with, endorsed by or
 > supported by Meta. Facebook can change its site or its rules at any time. Use it at your own risk.
 
-**Status: early development, no release yet.** The window, login and notifications exist. Hiding the
-top bar, blocking the news feed, opening links in your browser, the unread badge, downloads, launch at
-login and the private composer are still to come.
+**Status: early development, no release yet.** Everything under "What it does" exists. Downloads, launch at
+login, handing calls to your browser and the private composer are still to come.
+
+## What it does
+
+- Shows your messages and nothing else. Facebook's top bar is hidden, and the news feed is replaced by
+  your messages.
+- Notifies you of new messages with sender, preview and sound, even while the window is closed. Closing
+  the window only hides it: click the Dock icon to get it back, and press Cmd+Q to quit.
+- Shows the number of unread chats on the Dock icon.
+- Opens links in your default browser. That includes profiles, posts and other Facebook pages.
+
+**To log out or switch accounts**, turn on **View → Show Facebook's Top Bar**. The account menu is there.
 
 ## Install
 1. Download the .dmg from Releases and drag Better Message to Applications.
@@ -53,6 +63,8 @@ been built and tested with Xcode 27 on macOS 27.
   never leaves the web page; the app only gets a scrambled fingerprint that tells it something changed.
 - macOS keeps notifications in Notification Center until you clear them. Turn on
   **Better Message → Hide Message Previews** to show only the sender's name.
+- Links open at their real address. The app skips the Facebook page that normally sits in between, which
+  records the click and also warns about some harmful sites.
 - There is no telemetry and no update check. All network traffic comes from Facebook's page, and
   Facebook sees what it would see in any browser.
 - The app never sends a message or acts for you. It uses no unofficial API and does not pose as another browser.
@@ -60,8 +72,16 @@ been built and tested with Xcode 27 on macOS 27.
 ## Limitations
 
 - Releases are not notarized by Apple and run on Apple Silicon only.
-- The app reads Facebook's page to notice new messages, so a redesign can break notifications until it is updated.
-- Muted chats may still notify you. How Facebook marks them has not been confirmed yet.
+- The app relies on how Facebook builds its page. A redesign can break notifications, the badge or the
+  hidden top bar until the app is updated.
+- The badge looks at the 20 chats at the top of the list, or a few less in a small window, because
+  Facebook's page does not hold the others. Muted chats do not count. If you leave the list on a filter
+  such as Groups, only those chats count after a minute or two.
+- When you close the window, or do not use it for a minute or two, the chat list goes back to its top. New
+  messages appear there, and further down the app could not see them.
+- Muted chats are recognised by their crossed-out bell. This has not been confirmed with a real one yet, so
+  please report a muted chat that still notifies you.
+- Voice and video calls do not work in the app yet. Use Facebook in your browser for them.
 - The same words sent twice in a row to a chat you have not read produce one notification.
 - Passkeys and security keys will probably not work for login, because macOS reserves them for browsers
   and for a website's own apps. Use your password and a code.
