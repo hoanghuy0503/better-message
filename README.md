@@ -81,6 +81,10 @@ been built and tested with Xcode 27 on macOS 27.
   messages appear there, and further down the app could not see them.
 - Muted chats are recognised by their crossed-out bell. This has not been confirmed with a real one yet, so
   please report a muted chat that still notifies you.
+- On a computer, Facebook restores encrypted chats only with a PIN, a 40-character code or a one-time code
+  from your phone. If **Restore now** answers "Something isn't working", your account may not have a PIN yet.
+  [Create one](https://www.facebook.com/help/messenger-app/479091330683112) in the Messenger app on your
+  phone, then restore in Better Message.
 - Voice and video calls do not work in the app yet. Use Facebook in your browser for them.
 - The same message sent twice in a row to a chat you have not read, such as 👍 and then 👍 again, produces
   one notification.
