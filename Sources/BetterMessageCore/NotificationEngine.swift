@@ -154,7 +154,9 @@ public struct NotificationEngine: Sendable {
         let wasListed = Set(order)
 
         var alerts: [MessageAlert] = []
-        for row in rows {
+        // The newest chat stands on top. Messages found in the same look, such as after sleep, are
+        // announced from the bottom up, in the order they arrived.
+        for row in rows.reversed() {
             let isOpen = row.thread == attention.openThread
             let isWatched = isOpen && attention.isWatching
 

@@ -72,6 +72,12 @@ final class NotificationEngineTests: XCTestCase {
         XCTAssertEqual(see([row(alice, "two", unread: true)]), ["Alice Example: two"])
     }
 
+    func testMessagesThatArriveTogetherAreReportedOldestFirst() {
+        settle()
+        let rows = [row(bob, "second", unread: true, age: 0), row(alice, "first", unread: true, age: 0), row(group, "plan")]
+        XCTAssertEqual(see(rows), ["Alice Example: first", "Bob Sample: second"])
+    }
+
     func testTextThatChangesBackIsNotReportedAgain() {
         settle()
         see([row(alice, "one", unread: true)])
