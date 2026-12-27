@@ -19,7 +19,7 @@ final class UserNotifier: NSObject {
     ///
     /// That is not always the user's choice: quitting the app before answering counts as a "no".
     func requestPermission() async -> Bool {
-        switch await center.notificationSettings().authorizationStatus {
+        switch await permission() {
         case .denied:
             return false
         case .notDetermined:
@@ -45,7 +45,7 @@ final class UserNotifier: NSObject {
 
     /// Checks macOS's side without needing a message. Returns false if notifications are turned off.
     func sendTest() async -> Bool {
-        guard await center.notificationSettings().authorizationStatus != .denied else { return false }
+        guard await permission() != .denied else { return false }
         let content = UNMutableNotificationContent()
         content.title = "Better Message"
         content.body = localized("Notifications are working.")
@@ -68,6 +68,13 @@ final class UserNotifier: NSObject {
         if answer == .alertFirstButtonReturn {
             let settings = "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
             NSWorkspace.shared.open(URL(string: "\(settings)?id=\(Bundle.main.bundleIdentifier ?? "")")!)
+        }
+    }
+
+    /// Xcode 16 does not let the settings themselves leave the thread they arrive on.
+    private func permission() async -> UNAuthorizationStatus {
+        await withCheckedContinuation { continuation in
+            center.getNotificationSettings { @Sendable settings in continuation.resume(returning: settings.authorizationStatus) }
         }
     }
 
