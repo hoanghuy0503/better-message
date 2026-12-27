@@ -24,7 +24,9 @@ final class UserNotifier: NSObject {
             return false
         case .notDetermined:
             // The badge is asked for now because macOS shows this question only once.
-            _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+            await withCheckedContinuation { continuation in
+                center.requestAuthorization(options: [.alert, .sound, .badge]) { @Sendable _, _ in continuation.resume() }
+            }
             return true
         default:
             return true
@@ -71,7 +73,7 @@ final class UserNotifier: NSObject {
         }
     }
 
-    /// Xcode 16 does not let the settings themselves leave the thread they arrive on.
+    /// Xcode 16 does not let the notification center or the settings themselves cross threads.
     private func permission() async -> UNAuthorizationStatus {
         await withCheckedContinuation { continuation in
             center.getNotificationSettings { @Sendable settings in continuation.resume(returning: settings.authorizationStatus) }
