@@ -2,7 +2,7 @@ import AppKit
 
 /// The app's only window. Closing it hides it, so the page stays loaded and messages keep arriving.
 @MainActor
-final class MainWindow: NSWindow, NSWindowDelegate {
+class MainWindow: NSWindow, NSWindowDelegate {
     /// Called when the window has been closed.
     var onClose: () -> Void = {}
     let notice = NoticeBar()
@@ -13,21 +13,36 @@ final class MainWindow: NSWindow, NSWindowDelegate {
         image: NSImage(systemSymbolName: "phone.arrow.up.right", accessibilityDescription: nil) ?? NSImage(),
         target: nil, action: #selector(AppDelegate.callInBrowser)
     )
+    private let page: NSView
+    private let composer: PrivateComposer
     private var hidesAfterFullScreen = false
+    /// Whether the user has just clicked or pressed a key.
+    var isHandlingEvent = false
 
-    init(content: NSView) {
+    init(page: NSView, composer: PrivateComposer) {
+        self.page = page
+        self.composer = composer
         super.init(
             contentRect: NSRect(x: 0, y: 0, width: 1200, height: 800),
             styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
         )
         title = "Better Message"
         contentView = NSView()
-        for view in [content, problem] {
+        let column = NSStackView(views: [page, composer])
+        column.orientation = .vertical
+        column.spacing = 0
+        for view in [column, problem] {
+            view.translatesAutoresizingMaskIntoConstraints = true
             view.frame = contentView!.bounds
             view.autoresizingMask = [.width, .height]
             contentView!.addSubview(view)
         }
-        initialFirstResponder = content
+        for view in [page, composer] { view.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true }
+        initialFirstResponder = page
+        // Tab moves between the page and the private composer.
+        autorecalculatesKeyViewLoop = true
+        // macOS saves the state of its windows to disk. Nothing from the private composer may end up there.
+        isRestorable = false
         isReleasedWhenClosed = false
         tabbingMode = .disallowed
         delegate = self
@@ -69,6 +84,28 @@ final class MainWindow: NSWindow, NSWindowDelegate {
         NSApp.activate()
     }
 
+    // MARK: Keyboard focus
+
+    func windowDidBecomeKey(_ notification: Notification) { composer.moveFocus() }
+
+    override func sendEvent(_ event: NSEvent) {
+        isHandlingEvent = true
+        super.sendEvent(event)
+        isHandlingEvent = false
+    }
+
+    /// Whenever a script on the page moves the focus into a text field, WebKit takes the keyboard for the page. It
+    /// must not do that while the user is in the private composer, unless the user clicked the page.
+    @discardableResult
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        if responder === page, firstResponder === composer.field, !isHandlingEvent { return false }
+        return super.makeFirstResponder(responder)
+    }
+
+    func giveFocusToPage() { super.makeFirstResponder(page) }
+
+    // MARK: Files
+
     /// Lets the user choose files to send. The page can read these files and no others.
     func chooseFiles(allowsSeveral: Bool, allowsFolders: Bool) async -> [URL]? {
         let panel = NSOpenPanel()
@@ -76,6 +113,8 @@ final class MainWindow: NSWindow, NSWindowDelegate {
         panel.canChooseDirectories = allowsFolders
         return await panel.beginSheetModal(for: self) == .OK ? panel.urls : nil
     }
+
+    // MARK: Closing
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         if styleMask.contains(.fullScreen) {

@@ -9,6 +9,12 @@ enum Preferences {
         set { UserDefaults.standard.set(newValue, forKey: "HidesMessagePreviews") }
     }
 
+    /// Shows the private composer, so that others do not see when the user is typing.
+    static var hidesTyping: Bool {
+        get { UserDefaults.standard.bool(forKey: "HidesTyping") }
+        set { UserDefaults.standard.set(newValue, forKey: "HidesTyping") }
+    }
+
     /// Shows Facebook's top bar on message pages. It holds the account menu, and with it "Log out".
     static var showsTopBar: Bool {
         get { UserDefaults.standard.bool(forKey: "ShowsTopBar") }

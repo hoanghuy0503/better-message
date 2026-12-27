@@ -5,7 +5,8 @@ import FacebookPage
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let page = ChatPage()
-    private lazy var window = MainWindow(content: page.webView)
+    private lazy var composer = PrivateComposer(page: page)
+    private lazy var window = MainWindow(page: page.webView, composer: composer)
     private lazy var notifier = UserNotifier(onClick: { [weak self] in self?.open($0) })
     private lazy var watcher = MessageWatcher(
         page: page,
@@ -35,8 +36,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         page.onDownload = { [weak self] in self?.report($0) }
         page.onProblem = { [weak self] in self?.report($0) }
         page.onRefusedCall = { [weak self] in self?.offerCallInBrowser() }
-        page.onAddressChange = { [weak self] in self?.updateCallButton() }
+        page.onAddressChange = { [weak self] in
+            self?.updateCallButton()
+            self?.updateComposer()
+        }
         updateCallButton()
+        updateComposer()
         window.problem.onRetry = { [page] in page.reload() }
         window.onClose = { [page] in page.showNewestChats() }
         page.hidesTopBar = !Preferences.showsTopBar
@@ -66,6 +71,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func updateCallButton() { window.callButton.isEnabled = page.openThread != nil }
 
+    /// Nothing can be sent while there is no page.
+    private func updateComposer() { composer.update(isOn: Preferences.hidesTyping && window.problem.isHidden) }
+
     private func offerCallInBrowser() {
         window.notice.show(
             localized("Facebook does not allow calls in this app."), for: .seconds(30), button: localized("Call in Browser")
@@ -94,6 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.problem.isHidden = true
         }
         isOutOfOrder = problem != nil
+        updateComposer()
     }
 
     private func report(_ event: DownloadEvent) {
@@ -123,6 +132,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Menu actions
 
     @objc func toggleMessagePreviews() { Preferences.hidesMessagePreviews.toggle() }
+    @objc func toggleTypingIndicator() {
+        Preferences.hidesTyping.toggle()
+        updateComposer()
+    }
+
     @objc func toggleWebInspector() { page.webView.isInspectable.toggle() }
 
     @objc func toggleTopBar() {
@@ -197,6 +211,7 @@ extension AppDelegate: NSMenuItemValidation {
         switch item.action {
         case #selector(toggleOpenAtLogin): item.state = LoginItem.isOn ? .on : .off
         case #selector(toggleMessagePreviews): item.state = Preferences.hidesMessagePreviews ? .on : .off
+        case #selector(toggleTypingIndicator): item.state = Preferences.hidesTyping ? .on : .off
         case #selector(toggleTopBar): item.state = Preferences.showsTopBar ? .on : .off
         case #selector(toggleWebInspector): item.state = page.webView.isInspectable ? .on : .off
         case #selector(callInBrowser): return page.openThread != nil

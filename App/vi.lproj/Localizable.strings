@@ -1,6 +1,7 @@
 /* App menu */
 "About Better Message" = "Giới thiệu về Better Message";
 "Hide Message Previews" = "Ẩn nội dung tin nhắn trong thông báo";
+"Hide Typing Indicator" = "Ẩn trạng thái đang nhập";
 "Active Status…" = "Trạng thái hoạt động…";
 "Send Test Notification" = "Gửi thông báo thử";
 "Open at Login" = "Mở khi đăng nhập";
@@ -38,6 +39,16 @@
 "Minimize" = "Thu nhỏ";
 "Zoom" = "Thu phóng";
 "Bring All to Front" = "Đưa tất cả ra phía trước";
+
+/* Private composer */
+"Private message" = "Tin nhắn riêng tư";
+"Others see “typing…” only when you write in Facebook's own box above." = "Người khác chỉ thấy bạn “đang nhập” khi bạn viết trong ô của Facebook ở phía trên.";
+"You are in Facebook's own box. Others can see when you type there." = "Bạn đang ở trong ô của Facebook. Người khác có thể thấy khi bạn nhập ở đó.";
+"Not sent, because another chat opened. Your text is still in the chat you wrote it for." = "Chưa gửi vì một đoạn chat khác đã mở. Nội dung vẫn được giữ trong đoạn chat mà bạn đã viết.";
+"Not sent. The message box of this chat could not be found. Try again in a moment." = "Chưa gửi. Không tìm thấy ô nhập tin nhắn của đoạn chat này. Hãy thử lại sau giây lát.";
+"Not sent. There is already something in Facebook's own box. Send or delete that first." = "Chưa gửi. Ô của Facebook đang có sẵn nội dung. Hãy gửi hoặc xóa nội dung đó trước.";
+"Not sent. Facebook's own box did not take the text. Try again." = "Chưa gửi. Ô của Facebook không nhận nội dung. Hãy thử lại.";
+"The page went away while sending. Check the chat before you send this again." = "Trang đã đóng trong lúc gửi. Hãy kiểm tra đoạn chat trước khi gửi lại.";
 
 /* Active Status */
 "Facebook controls your Active Status" = "Trạng thái hoạt động do Facebook quản lý";

@@ -32,7 +32,7 @@ let package = Package(
         // Runs the real scripts in a real WKWebView against invented pages. No network, no account.
         .testTarget(
             name: "FacebookPageTests",
-            dependencies: ["FacebookPage", "BetterMessageCore"],
+            dependencies: ["BetterMessage", "FacebookPage", "BetterMessageCore"],
             exclude: ["Fixtures"]
         ),
     ]
