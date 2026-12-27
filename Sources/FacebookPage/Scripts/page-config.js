@@ -45,8 +45,9 @@ const PAGE = Object.freeze({
 
   // "You: hello". Invisible marks surround the words when writing directions are mixed.
   ownMessage: /^\p{Cf}*(?:You|Bạn)\p{Cf}*\s*:/iu,
-  // "You sent a photo." Friends also start sentences like this, but those chats are unread.
-  ownAction: /^\p{Cf}*(?:You|Bạn)\s/iu,
+  // "You sent a photo." Friends also start sentences like this, but those chats are unread. "You missed an
+  // audio call from Alice." is news, not something the user did. UNVERIFIED: how Vietnamese words it.
+  ownAction: /^\p{Cf}*(?:You|Bạn)\s(?!missed\s|(?:đã\s|bị\s)*(?:bỏ\s)?(?:lỡ|nhỡ)\s)/iu,
 
   // A muted chat has a crossed-out bell in its row. Its label is translated, its shape is not.
   // Read in Facebook's own scripts. UNVERIFIED on a muted chat, and so is the Vietnamese label.

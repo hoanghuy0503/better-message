@@ -144,6 +144,17 @@ final class InjectedScriptTests: XCTestCase {
         XCTAssertEqual(test.rows.map(\.isOwnMessage), [true, true, true, false, false, false])
     }
 
+    func testMissedCallsAreNotTheUsersOwnAction() async throws {
+        let test = try await TestPage()
+        try await test.show("""
+            { id: 1001, name: 'Alice Example', text: 'You missed an audio call from Alice.' },
+            { id: 1002, name: 'Trần Thị Ví Dụ', text: 'Bạn đã bỏ lỡ cuộc gọi thoại từ Trần.' },
+            { id: 1003, name: 'Lê Văn Mẫu', text: 'Bạn đã nhỡ cuộc gọi video của Lê.' },
+            { id: 1004, name: 'Bob Sample', text: 'You called Bob.' }
+            """)
+        XCTAssertEqual(test.rows.map(\.isOwnMessage), [false, false, false, true])
+    }
+
     func testMutedChatsAreRecognisedByTheirIconInAnyLanguage() async throws {
         let test = try await TestPage()
         let bell = "M2.5 6c0-.322.028-.637.081-.943l8.296 8.296z"
