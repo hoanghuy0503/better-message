@@ -125,6 +125,8 @@ been built and tested with Xcode 27 on macOS 27.
 - The badge looks at the 20 chats at the top of the list, or a few less in a small window, because
   Facebook's page does not hold the others. Muted chats do not count. If you leave the list on a filter
   such as Groups, only those chats count after a minute or two.
+- The app takes about 1.1 GB of memory, with its window open or closed. Nearly all of that is Facebook's page; the
+  app itself takes about 35 MB (measured on an M1 Pro with macOS 27).
 - When you close the window, or do not use it for a minute or two, the chat list goes back to its top. New
   messages appear there, and further down the app could not see them.
 - On a computer, Facebook restores encrypted chats only with a PIN, a 40-character code or a one-time code
