@@ -5,17 +5,11 @@ import UserNotifications
 /// Shows macOS notifications and reports clicks on them.
 @MainActor
 final class UserNotifier: NSObject {
-    /// What a notification was about.
-    enum Subject {
-        /// The chat is not always known.
-        case message(ChatThread?)
-        case call
-    }
-
     private let center = UNUserNotificationCenter.current()
-    private let onClick: (Subject) -> Void
+    private let onClick: (ChatThread?) -> Void
 
-    init(onClick: @escaping (Subject) -> Void) {
+    /// - Parameter onClick: gets the chat the notification was about, if that is known.
+    init(onClick: @escaping (ChatThread?) -> Void) {
         self.onClick = onClick
         super.init()
         center.delegate = self
@@ -46,14 +40,6 @@ final class UserNotifier: NSObject {
             content.threadIdentifier = thread.id
             content.userInfo = ["thread": thread.path]
         }
-        post(content)
-    }
-
-    func showCall() {
-        let content = UNMutableNotificationContent()
-        content.title = localized("Incoming call")
-        content.body = localized("Click to answer in your browser.")
-        content.userInfo = ["isCall": true]
         post(content)
     }
 
@@ -90,7 +76,7 @@ final class UserNotifier: NSObject {
         center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
     }
 
-    private func handleClick(_ subject: Subject) { onClick(subject) }
+    private func handleClick(_ thread: ChatThread?) { onClick(thread) }
 }
 
 extension UserNotifier: UNUserNotificationCenterDelegate {
@@ -105,8 +91,7 @@ extension UserNotifier: UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
-        let info = response.notification.request.content.userInfo
-        let thread = (info["thread"] as? String).flatMap(ChatThread.init(path:))
-        await handleClick(info["isCall"] == nil ? .message(thread) : .call)
+        let path = response.notification.request.content.userInfo["thread"] as? String
+        await handleClick(path.flatMap(ChatThread.init(path:)))
     }
 }

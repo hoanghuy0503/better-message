@@ -34,7 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         page.onChooseFiles = { [window] in await window.chooseFiles(allowsSeveral: $0, allowsFolders: $1) }
         page.onDownload = { [weak self] in self?.report($0) }
         page.onProblem = { [weak self] in self?.report($0) }
-        page.onCall = { [weak self] in self?.reportCall() }
+        page.onRefusedCall = { [weak self] in self?.offerCallInBrowser() }
         page.onAddressChange = { [weak self] in self?.updateCallButton() }
         updateCallButton()
         window.problem.onRetry = { [page] in page.reload() }
@@ -59,38 +59,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
-    private func open(_ subject: UserNotifier.Subject) {
-        switch subject {
-        case .message(let thread):
-            window.show()
-            if let thread { Task { await page.open(thread) } }
-        case .call:
-            openInBrowser(nil)
-        }
-    }
-
-    /// Opens a chat in Chrome, or in the default browser if Chrome is not installed. Without a chat it opens
-    /// the messages page, where an incoming call rings as well.
-    private func openInBrowser(_ thread: ChatThread?) {
-        let url = thread?.url ?? URLPolicy.messagesURL
-        if let chrome = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") {
-            NSWorkspace.shared.open([url], withApplicationAt: chrome, configuration: NSWorkspace.OpenConfiguration())
-        } else {
-            NSWorkspace.shared.open(url)
-        }
+    private func open(_ thread: ChatThread?) {
+        window.show()
+        if let thread { Task { await page.open(thread) } }
     }
 
     private func updateCallButton() { window.callButton.isEnabled = page.openThread != nil }
 
-    private func reportCall() {
-        // Whoever uses the window sees Facebook's own dialog, and may have started the call.
-        guard window.isInUse else { return notifier.showCall() }
+    private func offerCallInBrowser() {
         window.notice.show(
             localized("Facebook does not allow calls in this app."), for: .seconds(30), button: localized("Call in Browser")
-        ) { [weak self] in
-            guard let self else { return }
-            openInBrowser(page.openThread)
-        }
+        ) { [weak self] in self?.callInBrowser() }
     }
 
     private func updateBadge() {
@@ -173,8 +152,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         page.loadMessages()
     }
 
+    /// Opens the current chat in Chrome, or in the default browser if Chrome is not installed.
     @objc func callInBrowser() {
-        if let thread = page.openThread { openInBrowser(thread) }
+        let url = page.openThread?.url ?? URLPolicy.messagesURL
+        if let chrome = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") {
+            NSWorkspace.shared.open([url], withApplicationAt: chrome, configuration: NSWorkspace.OpenConfiguration())
+        } else {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     @objc func reload() { page.reload() }

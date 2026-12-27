@@ -41,8 +41,6 @@
 /* Calls */
 "Opens this chat in your browser, where calls work" = "Mở đoạn chat này trong trình duyệt, nơi có thể gọi điện";
 "Facebook does not allow calls in this app." = "Facebook không cho phép gọi điện trong ứng dụng này.";
-"Incoming call" = "Cuộc gọi đến";
-"Click to answer in your browser." = "Bấm để trả lời trong trình duyệt của bạn.";
 
 /* Downloads */
 "Downloading “%@”…" = "Đang tải xuống “%@”…";

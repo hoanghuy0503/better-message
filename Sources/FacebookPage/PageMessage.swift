@@ -15,8 +15,8 @@ enum PageMessage: Equatable {
     case link(URL)
     /// The user clicked a link to a file.
     case file(URL)
-    /// Facebook says that this app cannot take part in a call.
-    case call
+    /// The user tried to call, and Facebook does not allow it in this app.
+    case refusedCall
 
     private static let maxRows = 200
     private static let maxName = 100
@@ -39,8 +39,8 @@ enum PageMessage: Equatable {
             ))
         case "feed":
             self = .feed
-        case "call":
-            self = .call
+        case "refusedCall":
+            self = .refusedCall
         case let kind? where ["link", "file"].contains(kind):
             guard let address = body["url"] as? String, address.utf8.count <= Self.maxAddress,
                   let url = URL(string: address) else { return nil }

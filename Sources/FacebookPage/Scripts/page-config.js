@@ -45,9 +45,9 @@ const PAGE = Object.freeze({
 
   // "You: hello". Invisible marks surround the words when writing directions are mixed.
   ownMessage: /^\p{Cf}*(?:You|Bạn)\p{Cf}*\s*:/iu,
-  // "You sent a photo." Friends also start sentences like this, but those chats are unread. "You missed an
-  // audio call from Alice." is news, not something the user did. UNVERIFIED: how Vietnamese words it.
-  ownAction: /^\p{Cf}*(?:You|Bạn)\s(?!missed\s|(?:đã\s|bị\s)*(?:bỏ\s)?(?:lỡ|nhỡ)\s)/iu,
+  // "You sent a photo." Friends also start sentences like this, but those chats are unread. A missed call is
+  // "Missed call" in an unread chat, and turns into "You missed an audio call from Alice." once it is read.
+  ownAction: /^\p{Cf}*(?:You|Bạn)\s/iu,
 
   // A muted chat has a crossed-out bell in its row. Its label is translated, its shape is not.
   // Read in Facebook's own scripts. UNVERIFIED on a muted chat, and so is the Vietnamese label.
@@ -57,8 +57,7 @@ const PAGE = Object.freeze({
 
   // Facebook offers calls only to browsers it knows by name, and it does not know this app. Whoever tries to
   // call sees a dialog with the button "Install Chrome". That name is the same in every language.
-  // UNVERIFIED for incoming calls. The dialog may name the caller, but guessing the chat by a name could open
-  // the wrong one.
+  // While someone else calls, the page shows nothing at all. Checked with a call in an encrypted chat.
   dialogButtons: '[role="dialog"] :is(a, button, [role="button"], [role="link"])',
   refusedCall: /\bChrome\b/,
 

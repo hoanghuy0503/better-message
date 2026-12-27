@@ -1,4 +1,4 @@
-// Watches the chat list and calls, and reports them to the app. Runs in an isolated content world: page
+// Watches the chat list and refused calls, and reports them to the app. Runs in an isolated content world: page
 // scripts cannot see or call anything here.
 //
 // This file only describes what the page shows. Every decision about what is new is made in Swift
@@ -209,7 +209,7 @@ let wasCallRefused = false;
 function checkForCall() {
   const buttons = [...document.querySelectorAll(PAGE.dialogButtons)];
   const isCallRefused = buttons.some((button) => PAGE.refusedCall.test(button.textContent));
-  if (isCallRefused && !wasCallRefused) bridge.postMessage({ kind: 'call' });
+  if (isCallRefused && !wasCallRefused) bridge.postMessage({ kind: 'refusedCall' });
   wasCallRefused = isCallRefused;
 }
 

@@ -144,15 +144,17 @@ final class InjectedScriptTests: XCTestCase {
         XCTAssertEqual(test.rows.map(\.isOwnMessage), [true, true, true, false, false, false])
     }
 
-    func testMissedCallsAreNotTheUsersOwnAction() async throws {
-        let test = try await TestPage()
+    /// Seen on the real page: "Missed call" until the chat is read, then a sentence that starts with "You".
+    func testAMissedCallIsNewsOnlyWhileItIsUnread() async throws {
+        let test = try await TestPage(address: "https://www.facebook.com/messages/e2ee/t/1001")
         try await test.show("""
-            { id: 1001, name: 'Alice Example', text: 'You missed an audio call from Alice.' },
-            { id: 1002, name: 'Trần Thị Ví Dụ', text: 'Bạn đã bỏ lỡ cuộc gọi thoại từ Trần.' },
-            { id: 1003, name: 'Lê Văn Mẫu', text: 'Bạn đã nhỡ cuộc gọi video của Lê.' },
-            { id: 1004, name: 'Bob Sample', text: 'You called Bob.' }
+            { id: 1001, name: 'Alice Example', text: 'Missed call', time: '1m', unread: true, encrypted: true, hint: 'Unread message:' }
             """)
-        XCTAssertEqual(test.rows.map(\.isOwnMessage), [false, false, false, true])
+        XCTAssertEqual(test.rows.map(\.preview), ["Missed call"])
+        XCTAssertEqual(test.rows.map(\.isOwnMessage), [false])
+
+        try await test.show("{ id: 1001, name: 'Alice Example', text: 'You missed an audio call from Alice.', time: '1m', encrypted: true }")
+        XCTAssertEqual(test.rows.map(\.isOwnMessage), [true])
     }
 
     func testMutedChatsAreRecognisedByTheirIconInAnyLanguage() async throws {
@@ -292,7 +294,7 @@ final class InjectedScriptTests: XCTestCase {
     func testEachRefusedCallIsReportedOnce() async throws {
         let test = try await TestPage()
         var calls = 0
-        test.page.onCall = { calls += 1 }
+        test.page.onRefusedCall = { calls += 1 }
         try await showCallDialog(
             "Get Chrome to make calls", install: "<div role='button' tabindex='0'><span>Install Chrome</span></div>", in: test)
         try await test.waitUntil { calls == 1 }
@@ -310,7 +312,7 @@ final class InjectedScriptTests: XCTestCase {
 
     func testChromeInAMessageOrInOtherDialogsIsNotACall() async throws {
         let test = try await TestPage()
-        test.page.onCall = { XCTFail("not a call") }
+        test.page.onRefusedCall = { XCTFail("not a call") }
         try await showCallDialog("My old Chrome bumper", install: "<div role='button'>Chromebook</div>", in: test)
         try await test.run("""
             document.getElementById('conversation').innerHTML = '<a href="https://www.google.com/chrome/">Try Chrome</a>'; 0
