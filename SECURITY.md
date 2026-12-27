@@ -2,8 +2,8 @@
 
 ## Report a vulnerability
 
-Please do not open a public issue. On GitHub, use **Security → Report a vulnerability** in this repository. Only you
-and the maintainer can read such a report.
+Please do not open a public issue. On GitHub, use **Security and quality → Report a vulnerability** in this
+repository. Only you and the maintainer can read such a report.
 
 Never send your password, codes, cookies or chats, not even privately. Invented names and messages are enough to
 explain a problem.
