@@ -78,8 +78,9 @@ shasum -a 256 -c Better-Message-*.dmg.sha256
 
 ## Build from source
 
-You need macOS 14 or later and Xcode 16 or later. There are no other dependencies. So far it has only
-been built and tested with Xcode 27 on macOS 27.
+You need macOS 14 or later and Xcode 16 or later. There are no other dependencies. GitHub builds the app and runs
+its tests with Xcode 16 on macOS 15 and with Xcode 27 on macOS 27. It has only been used with real chats on
+macOS 27, and nothing has been tried on macOS 14.
 
 | Command | What it does |
 | --- | --- |
