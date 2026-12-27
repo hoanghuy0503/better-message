@@ -2,7 +2,8 @@
 // scripts cannot see or call anything here.
 //
 // This file only describes what the page shows. Every decision about what is new is made in Swift
-// (NotificationEngine). The text of a chat that has been read never leaves the page.
+// (NotificationEngine). The text of a chat leaves the page only while it is unread, or while it is open and the
+// window is not in use.
 
 const bridge = window.webkit.messageHandlers[SETTINGS.handler];
 const MAX_ROWS = 200;
