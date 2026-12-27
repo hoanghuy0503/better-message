@@ -10,6 +10,9 @@ const MAX_ROWS = 200;
 const MAX_NAME = 100;
 const MAX_PREVIEW = 300;
 
+// The page can keep the keyboard focus while nobody sees it, for example when the display is off.
+const isInUse = () => document.hasFocus() && !document.hidden;
+
 // --- Reading one row
 
 function threadPathOf(link) {
@@ -114,7 +117,7 @@ function readRow(link, path) {
   const unread = message.some((block) => block.isBold);
   const isOpen = path === location.pathname.replace(/\/?$/, '/');
   // The open chat may count as read while nobody is looking, so the app still needs its text then.
-  const needsText = unread || (isOpen && !document.hasFocus());
+  const needsText = unread || (isOpen && !isInUse());
   return {
     path,
     unread,
@@ -190,7 +193,7 @@ function showNewestChats() {
   if (area) area.scrollTop = 0;
 }
 
-// A window without focus can still be scrolled.
+// A window that does not have the keyboard can still be scrolled.
 let idleMinutes = 0;
 window.addEventListener('wheel', () => { idleMinutes = 0; }, { capture: true, passive: true });
 
@@ -199,7 +202,7 @@ setInterval(() => {
   // watched, so report even if nothing happened.
   lastReport = '';
   report();
-  idleMinutes = document.hasFocus() ? 0 : idleMinutes + 1;
+  idleMinutes = isInUse() ? 0 : idleMinutes + 1;
   if (idleMinutes > 1) showNewestChats();
 }, 60_000);
 

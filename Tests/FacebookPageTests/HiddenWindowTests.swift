@@ -1,4 +1,5 @@
 import AppKit
+@testable import BetterMessage
 import BetterMessageCore
 @testable import FacebookPage
 import XCTest
@@ -45,6 +46,41 @@ final class HiddenWindowTests: XCTestCase {
         ])
         XCTAssertEqual(badge, [1, 2], "one unread chat, then both")
         withExtendedLifetime(watcher) {}
+    }
+
+    /// macOS lets the window keep the keyboard while the app is hidden, so the page would think that the user is reading.
+    func testTheWindowClosesWhileTheAppIsHidden() async throws {
+        let test = try await TestPage()
+        let window = TestWindow(page: test.page.webView, composer: PrivateComposer(page: test.page))
+        window.orderBack(nil)
+        window.appWillHide()
+        XCTAssertFalse(window.isVisible)
+        window.appDidUnhide()
+        XCTAssertTrue(window.isVisible)
+
+        // The user has closed it before.
+        window.orderOut(nil)
+        window.appWillHide()
+        window.appDidUnhide()
+        XCTAssertFalse(window.isVisible)
+    }
+
+    /// A window can also have the keyboard while nobody sees it, for example when the display is off.
+    func testTheOpenChatStaysInThePageOnlyWhileTheUserSeesIt() async throws {
+        let test = try await TestPage(address: "https://www.facebook.com/messages/t/1001/")
+        let window = TestWindow(page: test.page.webView, composer: PrivateComposer(page: test.page))
+        window.isInFront = true
+        window.orderBack(nil)
+        window.giveFocusToPage()
+        let state = "(document.hasFocus() ? 'focus, ' : '') + document.visibilityState"
+        try await test.waitUntil { await (try? test.run(state)) as? String == "focus, visible" }
+        try await test.show("{ id: 1001, name: 'Alice Example', text: 'one' }")
+        XCTAssertEqual(test.rows.map(\.preview), [""])
+
+        window.isVisibleToUser = false
+        try await test.waitUntil { await (try? test.run(state)) as? String == "focus, hidden" }
+        try await test.show("{ id: 1001, name: 'Alice Example', text: 'two' }")
+        XCTAssertEqual(test.rows.map(\.preview), ["two"])
     }
 
     /// While other programs use all processors, a page without a visible window would get no time at all.

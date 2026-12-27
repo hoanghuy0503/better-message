@@ -535,21 +535,3 @@ private final class TestApp {
         try await test.waitUntil(file: file, line: line) { self.hint.contains(part) }
     }
 }
-
-/// Behaves as if the user was working in it, without taking the keyboard from anyone.
-private final class TestWindow: MainWindow {
-    var isInFront = false {
-        didSet {
-            let change = isInFront ? NSWindow.didBecomeKeyNotification : NSWindow.didResignKeyNotification
-            NotificationCenter.default.post(name: change, object: self)
-        }
-    }
-    var isVisibleToUser = true {
-        didSet { NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: self) }
-    }
-    override var isKeyWindow: Bool { isInFront }
-    override var isMainWindow: Bool { isInFront }
-    override var isInUse: Bool { isInFront && isVisibleToUser }
-    /// The frame of this window does not belong in anyone's settings.
-    override func setFrameAutosaveName(_ name: NSWindow.FrameAutosaveName) -> Bool { false }
-}

@@ -64,6 +64,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ notification: Notification) { window.appDidBecomeActive() }
+    func applicationWillHide(_ notification: Notification) { window.appWillHide() }
+    func applicationDidUnhide(_ notification: Notification) { window.appDidUnhide() }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }

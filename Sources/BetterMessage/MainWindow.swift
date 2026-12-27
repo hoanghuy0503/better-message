@@ -16,6 +16,7 @@ class MainWindow: NSWindow, NSWindowDelegate {
     private let page: NSView
     private let composer: PrivateComposer
     private var hidesAfterFullScreen = false
+    private var returnsWithApp = false
     /// Whether the user has just clicked or pressed a key.
     var isHandlingEvent = false
 
@@ -139,5 +140,20 @@ class MainWindow: NSWindow, NSWindowDelegate {
     private func hide() {
         orderOut(nil)
         onClose()
+    }
+
+    /// macOS lets the window keep the keyboard while the app is hidden (Cmd+H). Facebook would think that the user is
+    /// still reading, and mark new messages in the open chat as seen. A closed window does not have the keyboard.
+    /// A window in full screen has to stay, see `windowShouldClose`.
+    func appWillHide() {
+        guard isVisible, attachedSheet == nil, !styleMask.contains(.fullScreen) else { return }
+        returnsWithApp = true
+        orderOut(nil)
+    }
+
+    func appDidUnhide() {
+        guard returnsWithApp else { return }
+        returnsWithApp = false
+        makeKeyAndOrderFront(nil)
     }
 }
