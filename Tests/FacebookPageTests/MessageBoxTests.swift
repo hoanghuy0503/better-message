@@ -60,17 +60,6 @@ final class MessageBoxTests: XCTestCase {
         XCTAssertEqual(sent.map { Array($0.unicodeScalars) }, texts.map { Array("1001: \($0)".unicodeScalars) })
     }
 
-    func testReactMayKeepItsNotesInOnePlace() async throws {
-        let test = try await open(alice, "{ hasNotesOnElements: false }")
-        var problem = await send("hello", to: alice, in: test)
-        XCTAssertNil(problem)
-        try await open(bob, "{ hasNotesOnElements: false, delay: 5000 }", in: test)
-        problem = await send("for Bob", to: bob, in: test)
-        XCTAssertEqual(problem, .noMessageBox)
-        let sent = try await sent(test)
-        XCTAssertEqual(sent, ["1001: hello"])
-    }
-
     // MARK: Another chat
 
     func testNothingIsTypedIntoAnotherChat() async throws {
@@ -86,6 +75,8 @@ final class MessageBoxTests: XCTestCase {
 
     func testABoxThatStillBelongsToThePreviousChatIsNotUsed() async throws {
         let test = try await open(alice)
+        // Bob's chat is on the page too, but only in the list.
+        try await test.show("{ id: 1001, name: 'Alice Example', text: 'hi' }, { id: 1002, name: 'Bob Sample', text: 'yo' }")
         try await open(bob, "{ delay: 60000 }", in: test)
         var problem = await send("for Bob", to: bob, in: test)
         XCTAssertEqual(problem, .noMessageBox)

@@ -16,7 +16,7 @@ function findBox() {
   return boxes.length === 1 ? boxes[0] : null;
 }
 
-// See message-box-owner.js.
+// See react-notes.js.
 function belongsTo(path, box) {
   const id = path.split('/').at(-2);
   return !box.dispatchEvent(new CustomEvent(SETTINGS.ownerEvent, { detail: id, cancelable: true }));

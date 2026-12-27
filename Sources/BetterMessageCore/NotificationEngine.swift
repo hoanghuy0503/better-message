@@ -15,10 +15,12 @@ public struct ChatRow: Equatable, Sendable {
     public var preview: String
     /// Age of the last message, if the page's time label could be understood.
     public var ageInMinutes: Int?
+    /// When the last message was sent, if the page tells. Unlike the label, this is exact.
+    public var sentAt: Date?
 
     public init(
         thread: ChatThread, isUnread: Bool, isMuted: Bool = false, isOwnMessage: Bool = false,
-        textKey: String, name: String = "", preview: String = "", ageInMinutes: Int? = nil
+        textKey: String, name: String = "", preview: String = "", ageInMinutes: Int? = nil, sentAt: Date? = nil
     ) {
         self.thread = thread
         self.isUnread = isUnread
@@ -28,6 +30,7 @@ public struct ChatRow: Equatable, Sendable {
         self.name = name
         self.preview = preview
         self.ageInMinutes = ageInMinutes
+        self.sentAt = sentAt
     }
 }
 

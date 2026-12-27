@@ -100,8 +100,8 @@ been built and tested with Xcode 27 on macOS 27.
 - WebKit keeps you logged in, inside the app's own container: `~/Library/Containers/io.github.better-message`.
   macOS guards that folder from other apps. To erase everything, log out, quit the app and delete it.
 - Message text is used only in memory, to show a notification. The app gets the last message of a chat only while
-  it is unread, or while the chat is open and you are not using the window. For every other chat it only gets a
-  scrambled fingerprint that tells it when something has changed.
+  it is unread, or while the chat is open and you are not using the window. For every other chat it only gets the
+  time of the last message and a scrambled fingerprint, which tell it when something has changed.
 - macOS keeps notifications in Notification Center until you clear them. Turn on
   **Better Message → Hide Message Previews** to show only the sender's name.
 - macOS lets the app read only the files that you choose, paste or drop, and save only to your Downloads folder.

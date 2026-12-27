@@ -30,6 +30,18 @@ final class PageMessageTests: XCTestCase {
         )], isAtTop: false))
     }
 
+    func testTakesOnlyRealTimes() {
+        func sentAt(_ value: Any) -> Date? {
+            let row: [String: Any] = ["path": "/messages/t/1001/", "unread": true, "key": "a", "sentAt": value]
+            guard case .chatList(let rows, _) = PageMessage(body: ["kind": "chatList", "isAtTop": true, "rows": [row]])
+            else { return nil }
+            return rows.first?.sentAt
+        }
+        XCTAssertEqual(sentAt(1_766_900_000_123.0), Date(timeIntervalSince1970: 1_766_900_000.123))
+        let bad: [Any] = ["1766900000123", 0.0, -5.0, Double.infinity, Double.nan, NSNull(), [1.0]]
+        for value in bad { XCTAssertNil(sentAt(value), "\(value)") }
+    }
+
     func testCleansTextButKeepsEmojiAndVietnamese() {
         func title(_ text: String) -> String? {
             guard case .notification(let n) = PageMessage(body: ["kind": "notification", "title": text]) else { return nil }

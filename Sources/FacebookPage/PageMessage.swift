@@ -59,6 +59,11 @@ enum PageMessage: Equatable {
         }
     }
 
+    /// The page counts in milliseconds.
+    private static func date(_ milliseconds: Double) -> Date? {
+        milliseconds > 0 && milliseconds.isFinite ? Date(timeIntervalSince1970: milliseconds / 1000) : nil
+    }
+
     private static func row(_ fields: [String: Any]) -> ChatRow? {
         guard let thread = (fields["path"] as? String).flatMap(ChatThread.init(path:)),
               let isUnread = fields["unread"] as? Bool,
@@ -72,7 +77,8 @@ enum PageMessage: Equatable {
             textKey: key,
             name: PlainText.clean(fields["name"] as? String ?? "", limit: maxName),
             preview: PlainText.clean(fields["preview"] as? String ?? "", limit: maxText),
-            ageInMinutes: (fields["age"] as? Int).flatMap { $0 >= 0 ? $0 : nil }
+            ageInMinutes: (fields["age"] as? Int).flatMap { $0 >= 0 ? $0 : nil },
+            sentAt: (fields["sentAt"] as? Double).flatMap(date)
         )
     }
 }

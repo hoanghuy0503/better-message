@@ -96,6 +96,24 @@
   }
   document.getElementById('close').addEventListener('click', () => showPhoto(false));
 
+  // --- React's notes
+
+  // There is one for each element, and for each part that makes elements. Only the outermost element leads to them.
+  const notes = { list: null, chat: null };
+  const note = (stateNode, child = null, more = {}) => ({ key: null, stateNode, child, sibling: null, memoizedProps: {}, ...more });
+
+  function sideBySide(notes) {
+    notes.forEach((note, index) => { note.sibling = notes[index + 1] ?? null; });
+    return notes[0] ?? null;
+  }
+
+  document.body.firstElementChild.__reactContainer$invented = {
+    stateNode: { current: { get child() {
+      const [list, conversation] = ['list', 'conversation'].map((id) => document.getElementById(id));
+      return note(null, sideBySide([note(list, notes.list), note(conversation, notes.chat)]));
+    } } },
+  };
+
   // --- The message box
 
   // What Facebook would have sent, and how often others would have seen "typing…".
@@ -196,21 +214,13 @@
 
   // The address changes at once, and the chat after a delay, or when a test calls "showChat".
   let showChat;
-  function openChat(path, { text = '', delay = 0, hasBox = true, hasNotesOnElements = true } = {}) {
+  function openChat(path, { text = '', delay = 0, hasBox = true } = {}) {
     history.pushState(null, '', path);
     const show = showChat = () => {
       const editor = new Editor(path.split('/').at(-2), text);
-      const conversation = document.getElementById('conversation');
-      conversation.replaceChildren(...hasBox ? [editor.area] : []);
-      // React's notes: what is around the box, or everything from the outermost element down to the box.
-      const chat = { key: editor.chat, stateNode: null };
-      if (hasNotesOnElements) {
-        editor.box.__reactFiber$invented = { key: null, return: { ...chat, return: { key: null, return: null } } };
-      } else {
-        const box = { key: null, stateNode: editor.box };
-        const list = { key: '9999', stateNode: document.getElementById('list'), sibling: { ...chat, child: box } };
-        conversation.__reactContainer$invented = { stateNode: { current: { child: { key: null, child: list } } } };
-      }
+      document.getElementById('conversation').replaceChildren(...hasBox ? [editor.area] : []);
+      // Every chat is a view of its own.
+      notes.chat = note(null, note(editor.area, note(null, note(editor.box))), { key: editor.chat });
       editor.box.focus();
     };
     if (delay > 0) setTimeout(show, delay); else show();
@@ -218,8 +228,22 @@
 
   // --- The rest is used by the tests to put the page into a given state.
 
+  let shown = [];
+
   function show(chats) {
-    document.getElementById('list').replaceChildren(...chats.map(row));
+    shown = chats.map((chat) => ({ chat, row: row(chat) }));
+    document.getElementById('list').replaceChildren(...shown.map(({ row }) => row));
+    noteTimes();
+  }
+
+  // The part that makes the time label is given the exact time. Others know dates that mean something else.
+  function noteTimes() {
+    notes.list = sideBySide(shown.map(({ chat, row }) => {
+      const [link, name, label] = ['a', '.name', 'abbr'].map((selector) => row.querySelector(selector));
+      const time = chat.sentAt ? { date: new Date(chat.sentAt) } : {};
+      const inside = [note(null, note(name), { memoizedProps: { date: new Date(1000) } }), note(null, note(label), { memoizedProps: time })];
+      return note(null, note(row, note(link, sideBySide(inside))), { key: String(chat.id), memoizedProps: { date: new Date(2000) } });
+    }));
   }
 
   function emoji(character) {

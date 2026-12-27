@@ -40,6 +40,9 @@ const PAGE = Object.freeze({
   // Inside a row: the name, then the last message, then its age.
   textBlock: '[dir="auto"]',
   timeLabel: 'abbr, time',
+  // What the page calls the exact time when it makes the label. See react-notes.js.
+  // Read in Facebook's own scripts and confirmed on the live page.
+  exactTime: 'date',
   separator: /^[\s·•]*[·•][\s·•]*$/,
 
   // An unread chat shows its last message in bold.

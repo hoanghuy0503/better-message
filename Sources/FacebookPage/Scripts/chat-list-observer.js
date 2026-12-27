@@ -100,7 +100,7 @@ function keyFor(text) {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 
-function readRow(link, path) {
+function readRow(link, path, sentAt) {
   const timeLabel = link.querySelector(PAGE.timeLabel);
   const blocks = textBlocksIn(link, timeLabel);
   let age = ageInMinutes(timeLabel?.textContent) ?? ageInMinutes(timeLabel?.getAttribute('aria-label'));
@@ -125,9 +125,20 @@ function readRow(link, path) {
     own: PAGE.ownMessage.test(preview) || (!unread && PAGE.ownAction.test(preview)),
     key: keyFor(preview),
     age,
+    sentAt,
     name: needsText ? name.text.slice(0, MAX_NAME) : '',
     preview: needsText ? preview.slice(0, MAX_PREVIEW) : '',
   };
+}
+
+// The exact time of each chat's last message, in the order of the links. Empty if unknown. See react-notes.js.
+let answer = [];
+window.addEventListener(SETTINGS.timesAnswer, (event) => { answer = JSON.parse(event.detail); });
+
+function exactTimes() {
+  answer = [];
+  window.dispatchEvent(new CustomEvent(SETTINGS.timesQuestion));
+  return answer;
 }
 
 // The element that scrolls the chat list, or null if all chats fit.
@@ -140,13 +151,14 @@ function scrollAreaOf(link) {
 
 function readChatList() {
   const rows = new Map();
+  const times = exactTimes();
   let firstLink = null;
-  for (const link of document.querySelectorAll(PAGE.chatLinks)) {
+  for (const [index, link] of document.querySelectorAll(PAGE.chatLinks).entries()) {
     if (rows.size >= MAX_ROWS) break;
     const path = threadPathOf(link);
     // Links that open a new tab were pasted into a message; they are not part of the list.
     if (!path || rows.has(path) || link.target === '_blank') continue;
-    const row = readRow(link, path);
+    const row = readRow(link, path, times[index] ?? null);
     if (!row) continue;
     firstLink ??= link;
     rows.set(path, row);

@@ -15,6 +15,8 @@ struct PageScripts {
         var salt = UUID().uuidString
         var notifyEvent = "n" + UUID().uuidString
         var ownerEvent = "o" + UUID().uuidString
+        var timesQuestion = "q" + UUID().uuidString
+        var timesAnswer = "a" + UUID().uuidString
         var typingEvent = "t" + UUID().uuidString
         var messagePaths = URLPolicy.messagePaths
         var feedPaths = URLPolicy.feedPaths
@@ -42,7 +44,7 @@ struct PageScripts {
         controller.removeAllUserScripts()
         controller.addUserScript(script(PackageResources.notification_shim_js, in: .page))
         controller.addUserScript(script(PackageResources.keep_worker_alive_js, in: .page))
-        controller.addUserScript(script(PackageResources.message_box_owner_js, in: .page))
+        controller.addUserScript(script(PackageResources.react_notes_js, in: .page))
         if hidesTyping { controller.addUserScript(script(PackageResources.hide_typing_js, in: .page)) }
         controller.addUserScript(script(PackageResources.messages_only_js, in: Self.world))
         controller.addUserScript(script(PackageResources.chat_list_observer_js, in: Self.world))

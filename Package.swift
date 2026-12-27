@@ -22,7 +22,7 @@ let package = Package(
                 .embedInCode("Scripts/messages-only.js"),
                 .embedInCode("Scripts/hide-typing.js"),
                 .embedInCode("Scripts/message-box.js"),
-                .embedInCode("Scripts/message-box-owner.js"),
+                .embedInCode("Scripts/react-notes.js"),
             ]
         ),
 

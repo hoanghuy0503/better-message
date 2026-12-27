@@ -100,6 +100,35 @@ final class InjectedScriptTests: XCTestCase {
         XCTAssertEqual(test.rows.map(\.preview), ["5m", "hey"])
     }
 
+    func testReadsWhenEachMessageWasSent() async throws {
+        let test = try await TestPage()
+        // A link that is not a chat must not mix up the others.
+        try await test.run("document.getElementById('list').insertAdjacentHTML('beforebegin', '<a href=\"/help/t/1/\">Help</a>'); 0")
+        try await test.show("""
+            { id: 1001, name: 'Alice Example', text: 'hi', time: '1m', sentAt: 1766900000123 },
+            { id: 1002, name: 'Bob Sample', text: 'yo', time: '2h' },
+            { id: 1003, name: 'Weekend Trip', text: 'plan', time: '3h', encrypted: true, sentAt: 1766890000456 }
+            """)
+        XCTAssertEqual(test.rows.map { $0.sentAt?.timeIntervalSince1970 }, [1_766_900_000.123, nil, 1_766_890_000.456])
+    }
+
+    /// The exact times are an extra. Facebook must not notice either if they cannot be read any more.
+    func testDoesWithoutExactTimesIfThePageKeepsThemDifferently() async throws {
+        for change in ["delete page.__reactContainer$invented", "page.__reactContainer$invented = { get stateNode() { throw new Error('changed'); } }"] {
+            let test = try await TestPage()
+            try await test.run("""
+                const page = document.body.firstElementChild, errors = [];
+                window.addEventListener('error', (event) => errors.push(event.message));
+                \(change); 0
+                """)
+            try await test.show("{ id: 1001, name: 'Alice Example', text: 'ok', time: 'now', unread: true, sentAt: 1766900000000 }")
+            XCTAssertEqual(test.rows.map(\.preview), ["ok"])
+            XCTAssertEqual(test.rows.map(\.sentAt), [nil])
+            let errors = try await test.run("errors") as? [String]
+            XCTAssertEqual(errors, [])
+        }
+    }
+
     func testTimeLabelWithoutItsOwnElementIsNotPartOfTheMessage() async throws {
         let test = try await TestPage()
         try await test.run("show([\(alice)]); document.querySelector('abbr').replaceWith('5 phút'); 0")
