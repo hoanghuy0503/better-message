@@ -33,13 +33,11 @@ public struct ChatRow: Equatable, Sendable {
 
 /// A call the page made to `new Notification(…)`.
 public struct PageNotification: Equatable, Sendable {
-    public var id: Int
     public var title: String
     public var body: String
     public var thread: ChatThread?
 
-    public init(id: Int, title: String, body: String, thread: ChatThread? = nil) {
-        self.id = id
+    public init(title: String, body: String, thread: ChatThread? = nil) {
         self.title = title
         self.body = body
         self.thread = thread
@@ -48,20 +46,15 @@ public struct PageNotification: Equatable, Sendable {
 
 /// A notification to show to the user.
 public struct MessageAlert: Equatable, Sendable {
-    public enum Target: Equatable, Sendable {
-        case thread(ChatThread)
-        /// The chat is unknown; a click is handed back to the page's own notification object.
-        case pageNotification(id: Int)
-    }
-
     public var sender: String
     public var text: String
-    public var target: Target
+    /// Nil if the page did not say which chat it is.
+    public var thread: ChatThread?
 
-    public init(sender: String, text: String, target: Target) {
+    public init(sender: String, text: String, thread: ChatThread?) {
         self.sender = sender
         self.text = text
-        self.target = target
+        self.thread = thread
     }
 }
 
@@ -202,7 +195,7 @@ public struct NotificationEngine: Sendable {
 
             guard isNew, !row.isOwnMessage, !claimPageTwin(of: row, now: now) else { continue }
             if !row.isMuted && !isWatched {
-                alerts.append(MessageAlert(sender: row.name, text: row.preview, target: .thread(row.thread)))
+                alerts.append(MessageAlert(sender: row.name, text: row.preview, thread: row.thread))
             }
         }
 
@@ -232,10 +225,7 @@ public struct NotificationEngine: Sendable {
                 return nil
             }
             shownFromPage.append(TimedNotification(notification: notification, at: now))
-            return MessageAlert(
-                sender: notification.title, text: notification.body,
-                target: notification.thread.map { .thread($0) } ?? .pageNotification(id: notification.id)
-            )
+            return MessageAlert(sender: notification.title, text: notification.body, thread: notification.thread)
         }
     }
 

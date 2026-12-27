@@ -14,7 +14,6 @@ struct PageScripts {
         var handler = "betterMessage"
         var salt = UUID().uuidString
         var notifyEvent = "n" + UUID().uuidString
-        var clickEvent = "c" + UUID().uuidString
         var messagePaths = URLPolicy.messagePaths
         var feedPaths = URLPolicy.feedPaths
         var accountPaths = URLPolicy.accountPaths

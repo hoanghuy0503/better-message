@@ -7,6 +7,12 @@ final class MainWindow: NSWindow, NSWindowDelegate {
     var onClose: () -> Void = {}
     let notice = NoticeBar()
     let problem = ProblemView()
+    /// Nobody handles this in the window, so it reaches the app delegate.
+    let callButton = NSButton(
+        title: localized("Call in Browser"),
+        image: NSImage(systemSymbolName: "phone.arrow.up.right", accessibilityDescription: nil) ?? NSImage(),
+        target: nil, action: #selector(AppDelegate.callInBrowser)
+    )
     private var hidesAfterFullScreen = false
 
     init(content: NSView) {
@@ -26,8 +32,23 @@ final class MainWindow: NSWindow, NSWindowDelegate {
         tabbingMode = .disallowed
         delegate = self
         addTitlebarAccessoryViewController(notice)
+        addCallButton()
         center()
         setFrameAutosaveName("MainWindow")
+    }
+
+    private func addCallButton() {
+        callButton.bezelStyle = .accessoryBarAction
+        callButton.controlSize = .small
+        callButton.toolTip = localized("Opens this chat in your browser, where calls work") + " (⇧⌘C)"
+
+        let row = NSStackView(views: [callButton])
+        row.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 8)
+        row.frame.size = row.fittingSize
+        let accessory = NSTitlebarAccessoryViewController()
+        accessory.layoutAttribute = .trailing
+        accessory.view = row
+        addTitlebarAccessoryViewController(accessory)
     }
 
     /// Makes room for a page of this size. See `PageZoom`.

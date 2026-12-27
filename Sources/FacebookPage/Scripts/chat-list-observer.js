@@ -1,5 +1,5 @@
-// Watches the chat list and reports it to the app. Runs in an isolated content world: page scripts
-// cannot see or call anything here.
+// Watches the chat list and calls, and reports them to the app. Runs in an isolated content world: page
+// scripts cannot see or call anything here.
 //
 // This file only describes what the page shows. Every decision about what is new is made in Swift
 // (NotificationEngine). The text of a chat that has been read never leaves the page.
@@ -174,7 +174,7 @@ let isScheduled = false;
 function scheduleReport() {
   if (isScheduled) return;
   isScheduled = true;
-  setTimeout(() => { isScheduled = false; report(); }, 250);
+  setTimeout(() => { isScheduled = false; report(); checkForCall(); }, 250);
 }
 
 new MutationObserver(scheduleReport).observe(document, {
@@ -202,12 +202,33 @@ setInterval(() => {
   if (idleMinutes > 1) showNewestChats();
 }, 60_000);
 
+// --- Calls
+
+// The dialog may name the person or group. If so, their chat is the one with the longest matching name.
+function chatNamedIn(dialog) {
+  let bestName = '', bestPath = null;
+  for (const link of document.querySelectorAll(PAGE.chatLinks)) {
+    const path = threadPathOf(link);
+    const name = path ? textBlocksIn(link, link.querySelector(PAGE.timeLabel))[0]?.text ?? '' : '';
+    if (name.length > bestName.length && dialog.textContent.includes(name)) [bestName, bestPath] = [name, path];
+  }
+  return bestPath;
+}
+
+let hadCallDialog = false;
+
+function checkForCall() {
+  const dialog = document.querySelector(PAGE.chromeLink)?.closest('[role="dialog"]');
+  if (dialog && !hadCallDialog) bridge.postMessage({ kind: 'call', path: chatNamedIn(dialog) });
+  hadCallDialog = Boolean(dialog);
+}
+
 // --- Notifications from the page (see notification-shim.js)
 
 window.addEventListener(SETTINGS.notifyEvent, (event) => {
   try {
-    const { id, title, body, path } = JSON.parse(event.detail);
-    bridge.postMessage({ kind: 'notification', id, title, body, path });
+    const { title, body, path } = JSON.parse(event.detail);
+    bridge.postMessage({ kind: 'notification', title, body, path });
   } catch { /* Not from the shim. */ }
 });
 
@@ -219,8 +240,5 @@ Object.assign(window.betterMessage ??= {}, {
     const link = [...document.querySelectorAll(PAGE.chatLinks)].find((link) => threadPathOf(link) === path);
     link?.click();
     return Boolean(link);
-  },
-  clickNotification(id) {
-    window.dispatchEvent(new CustomEvent(SETTINGS.clickEvent, { detail: id }));
   },
 });

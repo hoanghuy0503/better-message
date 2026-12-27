@@ -194,7 +194,7 @@ final class NotificationEngineTests: XCTestCase {
 
     private func notify(_ title: String, _ body: String, thread: ChatThread? = nil, after seconds: TimeInterval = 0.1) {
         now += seconds
-        engine.receive(PageNotification(id: 7, title: title, body: body, thread: thread), now: now)
+        engine.receive(PageNotification(title: title, body: body, thread: thread), now: now)
     }
 
     private func release(after seconds: TimeInterval = NotificationEngine.holdTime, attention: Attention = Attention()) -> [MessageAlert] {
@@ -220,7 +220,7 @@ final class NotificationEngineTests: XCTestCase {
     func testListReportingLateIsNotASecondAlert() {
         settle()
         notify("Alice Example", "new", thread: alice)
-        XCTAssertEqual(release(), [MessageAlert(sender: "Alice Example", text: "new", target: .thread(alice))])
+        XCTAssertEqual(release(), [MessageAlert(sender: "Alice Example", text: "new", thread: alice)])
         XCTAssertEqual(see([row(alice, "new", unread: true)], after: 5), [])
         XCTAssertEqual(see([row(alice, "another", unread: true)], after: 5), ["Alice Example: another"])
     }
@@ -239,7 +239,7 @@ final class NotificationEngineTests: XCTestCase {
     func testPageNotificationAloneIsShown() {
         settle()
         notify("Carol Demo", "hello")
-        XCTAssertEqual(release(), [MessageAlert(sender: "Carol Demo", text: "hello", target: .pageNotification(id: 7))])
+        XCTAssertEqual(release(), [MessageAlert(sender: "Carol Demo", text: "hello", thread: nil)])
         XCTAssertEqual(release(), [], "released only once")
     }
 
@@ -254,10 +254,10 @@ final class NotificationEngineTests: XCTestCase {
 
     func testMatchingUsesWholeWords() {
         let short = ChatRow(thread: alice, isUnread: true, textKey: "k", name: "An", preview: "ok")
-        XCTAssertFalse(NotificationEngine.isSameMessage(short, PageNotification(id: 1, title: "Anna Lan", body: "look")))
-        XCTAssertTrue(NotificationEngine.isSameMessage(short, PageNotification(id: 1, title: "Tin nhắn mới từ An", body: "")))
+        XCTAssertFalse(NotificationEngine.isSameMessage(short, PageNotification(title: "Anna Lan", body: "look")))
+        XCTAssertTrue(NotificationEngine.isSameMessage(short, PageNotification(title: "Tin nhắn mới từ An", body: "")))
         let empty = ChatRow(thread: alice, isUnread: true, textKey: "k", name: "", preview: "👍")
-        XCTAssertFalse(NotificationEngine.isSameMessage(empty, PageNotification(id: 1, title: "Bob Sample", body: "👍")))
+        XCTAssertFalse(NotificationEngine.isSameMessage(empty, PageNotification(title: "Bob Sample", body: "👍")))
     }
 
     // MARK: Rows that leave the page and return

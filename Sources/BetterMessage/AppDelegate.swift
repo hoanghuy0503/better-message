@@ -34,6 +34,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         page.onChooseFiles = { [window] in await window.chooseFiles(allowsSeveral: $0, allowsFolders: $1) }
         page.onDownload = { [weak self] in self?.report($0) }
         page.onProblem = { [weak self] in self?.report($0) }
+        page.onCall = { [weak self] in self?.reportCall(in: $0) }
+        page.onAddressChange = { [weak self] in self?.updateCallButton() }
+        updateCallButton()
         window.problem.onRetry = { [page] in page.reload() }
         window.onClose = { [page] in page.showNewestChats() }
         page.hidesTopBar = !Preferences.showsTopBar
@@ -56,12 +59,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
-    private func open(_ target: MessageAlert.Target?) {
-        window.show()
-        switch target {
-        case .thread(let thread): Task { await page.open(thread) }
-        case .pageNotification(let id): page.clickPageNotification(id: id)
-        case nil: break
+    private func open(_ subject: UserNotifier.Subject) {
+        switch subject {
+        case .message(let thread):
+            window.show()
+            if let thread { Task { await page.open(thread) } }
+        case .call(let thread):
+            openInBrowser(thread)
+        }
+    }
+
+    /// Opens a chat in Chrome, or in the default browser if Chrome is not installed. Without a chat it
+    /// opens all of them: Facebook rings on every page.
+    private func openInBrowser(_ thread: ChatThread?) {
+        let url = thread?.url ?? URLPolicy.messagesURL
+        if let chrome = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") {
+            NSWorkspace.shared.open([url], withApplicationAt: chrome, configuration: NSWorkspace.OpenConfiguration())
+        } else {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    private func updateCallButton() { window.callButton.isEnabled = page.openThread != nil }
+
+    private func reportCall(in thread: ChatThread?) {
+        // Whoever uses the window sees Facebook's own dialog, and may have started the call.
+        guard window.isInUse else { return notifier.showCall(in: thread) }
+        window.notice.show(
+            localized("Facebook does not allow calls in this app."), for: .seconds(30), button: localized("Call in Browser")
+        ) { [weak self] in
+            guard let self else { return }
+            openInBrowser(thread ?? page.openThread)
         }
     }
 
@@ -145,6 +173,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         page.loadMessages()
     }
 
+    @objc func callInBrowser() {
+        if let thread = page.openThread { openInBrowser(thread) }
+    }
+
     @objc func reload() { page.reload() }
     @objc func zoomIn() { zoom(to: largerZoom) }
     @objc func zoomOut() { zoom(to: Preferences.zoom.smaller) }
@@ -170,6 +202,7 @@ extension AppDelegate: NSMenuItemValidation {
         case #selector(toggleMessagePreviews): item.state = Preferences.hidesMessagePreviews ? .on : .off
         case #selector(toggleTopBar): item.state = Preferences.showsTopBar ? .on : .off
         case #selector(toggleWebInspector): item.state = page.webView.isInspectable ? .on : .off
+        case #selector(callInBrowser): return page.openThread != nil
         case #selector(zoomIn): return largerZoom != nil
         case #selector(zoomOut): return Preferences.zoom.smaller != nil
         case #selector(resetZoom): return Preferences.zoom != PageZoom()

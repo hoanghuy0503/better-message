@@ -5,10 +5,16 @@ import UserNotifications
 /// Shows macOS notifications and reports clicks on them.
 @MainActor
 final class UserNotifier: NSObject {
-    private let center = UNUserNotificationCenter.current()
-    private let onClick: (MessageAlert.Target?) -> Void
+    /// What a notification was about. The chat is not always known.
+    enum Subject {
+        case message(ChatThread?)
+        case call(ChatThread?)
+    }
 
-    init(onClick: @escaping (MessageAlert.Target?) -> Void) {
+    private let center = UNUserNotificationCenter.current()
+    private let onClick: (Subject) -> Void
+
+    init(onClick: @escaping (Subject) -> Void) {
         self.onClick = onClick
         super.init()
         center.delegate = self
@@ -35,13 +41,18 @@ final class UserNotifier: NSObject {
         let content = UNMutableNotificationContent()
         content.title = alert.sender.isEmpty ? "Better Message" : alert.sender
         content.body = showsText ? alert.text : localized("New message")
-        switch alert.target {
-        case .thread(let thread):
+        if let thread = alert.thread {
             content.threadIdentifier = thread.id
             content.userInfo = ["thread": thread.path]
-        case .pageNotification(let id):
-            content.userInfo = ["pageNotification": id]
         }
+        post(content)
+    }
+
+    func showCall(in thread: ChatThread?) {
+        let content = UNMutableNotificationContent()
+        content.title = localized("Incoming call")
+        content.body = localized("Click to answer in your browser.")
+        content.userInfo = ["isCall": true, "thread": thread?.path ?? ""]
         post(content)
     }
 
@@ -78,7 +89,7 @@ final class UserNotifier: NSObject {
         center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
     }
 
-    private func handleClick(_ target: MessageAlert.Target?) { onClick(target) }
+    private func handleClick(_ subject: Subject) { onClick(subject) }
 }
 
 extension UserNotifier: UNUserNotificationCenterDelegate {
@@ -94,11 +105,7 @@ extension UserNotifier: UNUserNotificationCenterDelegate {
     ) async {
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
         let info = response.notification.request.content.userInfo
-        let target: MessageAlert.Target? = if let thread = (info["thread"] as? String).flatMap(ChatThread.init(path:)) {
-            .thread(thread)
-        } else {
-            (info["pageNotification"] as? Int).map { .pageNotification(id: $0) }
-        }
-        await handleClick(target)
+        let thread = (info["thread"] as? String).flatMap(ChatThread.init(path:))
+        await handleClick(info["isCall"] == nil ? .message(thread) : .call(thread))
     }
 }

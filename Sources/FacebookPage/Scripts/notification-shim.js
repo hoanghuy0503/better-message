@@ -1,12 +1,10 @@
 // Replaces window.Notification, which always refuses in a WKWebView: asking for permission returns
 // "denied". Runs in the page's own world, before any page script.
 //
-// It only hands the notification to chat-list-observer.js. Nothing native is reachable from here.
+// It only hands the notification to chat-list-observer.js. Nothing native is reachable from here. A
+// click on the notification is not reported to the page: for a call, it would mean "answer".
 
-const { CustomEvent, JSON, Math, Promise } = window;
-const instances = new Map();
-// Not 1, 2, 3…: a notification left over from an earlier run must not match a new one.
-let nextID = Math.floor(Math.random() * 2 ** 40);
+const { CustomEvent, JSON, Promise } = window;
 
 function threadPathIn(options) {
   // Facebook's payload format is unknown, so accept a chat address wherever it appears.
@@ -26,7 +24,7 @@ class Notification extends EventTarget {
     return Promise.resolve('granted');
   }
 
-  #id = nextID++;
+  #isOpen = true;
 
   constructor(title, options = {}) {
     if (arguments.length === 0) throw new TypeError('Not enough arguments');
@@ -43,26 +41,22 @@ class Notification extends EventTarget {
     this.requireInteraction = Boolean(options.requireInteraction);
     this.onclick = this.onshow = this.onclose = this.onerror = null;
 
-    instances.set(this.#id, this);
     window.dispatchEvent(new CustomEvent(SETTINGS.notifyEvent, {
       // A string, because objects do not cross content worlds intact.
-      detail: JSON.stringify({ id: this.#id, title: this.title, body: this.body, path: threadPathIn(options) }),
+      detail: JSON.stringify({ title: this.title, body: this.body, path: threadPathIn(options) }),
     }));
     Promise.resolve().then(() => this.#fire('show'));
   }
 
   close() {
-    if (instances.delete(this.#id)) this.#fire('close');
+    if (this.#isOpen) this.#fire('close');
+    this.#isOpen = false;
   }
 
   #fire(type) {
     const event = new Event(type, { cancelable: true });
     this.dispatchEvent(event);
     if (typeof this[`on${type}`] === 'function') this[`on${type}`](event);
-  }
-
-  static {
-    window.addEventListener(SETTINGS.clickEvent, (event) => instances.get(event.detail)?.#fire('click'));
   }
 }
 

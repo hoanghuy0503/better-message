@@ -167,16 +167,18 @@ final class InjectedScriptTests: XCTestCase {
         let test = try await TestPage()
         try await test.show("""
             { id: 1001, name: 'Alice Example 🌵', text: 'secret 1234 👩‍👩‍👧❤️ €', time: '5m', unread: true, badge: 'Muted' },
-            { id: 1002, name: 'Nguyễn Văn Mẫu', text: 'Bạn: bí mật <img alt="🎂">', time: '2 giờ' }
+            { id: 1002, name: 'Nguyễn Văn Mẫu', text: 'Bạn: bí mật <img alt="🎂">', time: '2 giờ' },
+            { id: 1003, name: 'Bob Sample', text: 'call this phone', time: '2h' }
             """)
+        try await showCallDialog("Incoming Audio Call Carol Demo", in: test)
         let file = URL(filePath: #filePath).appending(path: "../../../Tools/describe-page.js").standardized
         let report = try await test.run(String(contentsOf: file, encoding: .utf8)) as? String ?? ""
-        for word in ["Alice", "Example", "secret", "1234", "Nguyễn", "Mẫu", "mật", "1001", "1002"] {
+        for word in ["Alice", "Example", "secret", "1234", "Nguyễn", "Mẫu", "mật", "1001", "1002", "phone", "Carol", "Demo"] {
             XCTAssertFalse(report.contains(word), word)
         }
         XCTAssertFalse(report.unicodeScalars.contains { $0.properties.isEmojiPresentation || $0 == "❤" || $0 == "€" })
         for detail in [
-            "chat links: 2", "top bar: hidden, room for it: 0px", "page: 1200x800, conversation: from 0 to 800",
+            "chat links: 3", "Incoming Audio Call □ □", "to=google", "top bar: hidden, room for it: 0px", "page: 1200x800, conversation: from 0 to 800",
             "aria-label=\"Muted\"", "text \"□ # ◇ ◇\" weight=600", "text \"Bạn: □ □\" weight=400", "alt=\"◇\"",
         ] {
             XCTAssertTrue(report.contains(detail), "\(detail) missing from:\n\(report)")
@@ -262,21 +264,45 @@ final class InjectedScriptTests: XCTestCase {
         XCTAssertEqual(test.notifications.map(\.title), ["Alice Example", "Bob Sample", "Carol Demo"])
         XCTAssertEqual(test.notifications.map(\.body), ["hello", "", ""])
         XCTAssertEqual(test.notifications.map(\.thread?.id), ["1001", nil, nil])
-        XCTAssertEqual(Set(test.notifications.map(\.id)).count, 3)
     }
 
-    func testClickIsHandedBackToThePage() async throws {
-        let test = try await TestPage()
+    // MARK: Calls
+
+    /// The dialog, as far as it could be read in Facebook's own scripts.
+    private func showCallDialog(_ text: String, in test: TestPage) async throws {
         try await test.run("""
-            window.clicked = [];
-            const first = new Notification('Alice Example'), second = new Notification('Bob Sample');
-            first.onclick = () => clicked.push('first');
-            second.addEventListener('click', () => clicked.push('second')); 0
+            document.body.insertAdjacentHTML('beforeend', `<div role="dialog" id="call" style="position: fixed; top: 0">\(text) Get Chrome to join
+              <a target="_blank" href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com%2Fchrome%2Findex.html&h=AT0">Chrome</a></div>`); 0
             """)
-        try await test.waitUntil { test.notifications.count == 2 }
-        test.page.clickPageNotification(id: test.notifications[1].id)
-        test.page.clickPageNotification(id: 12345)
-        try await test.waitUntil { await (try? test.run("clicked.join()")) as? String == "second" }
+    }
+
+    func testCallsAreReportedOnceWithTheirChat() async throws {
+        let test = try await TestPage()
+        var calls: [ChatThread?] = []
+        test.page.onCall = { calls.append($0) }
+        try await test.show("\(alice), \(bob)")
+
+        try await showCallDialog("Cuộc gọi đến: Audio Call <b>Bob Sample</b>", in: test)
+        try await test.waitUntil { !calls.isEmpty }
+        // Facebook keeps changing the page while the dialog is open.
+        try await test.show("\(bob), \(alice)")
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertEqual(calls.map { $0?.id }, ["1002"])
+
+        try await test.run("document.getElementById('call').remove(); 0")
+        try await Task.sleep(for: .milliseconds(400))
+        try await showCallDialog("Incoming Video Chat <b>Someone Unlisted</b>", in: test)
+        try await test.waitUntil { calls.count == 2 }
+        XCTAssertNil(calls[1])
+    }
+
+    func testALinkToChromeInAMessageIsNotACall() async throws {
+        let test = try await TestPage()
+        test.page.onCall = { _ in XCTFail("not a call") }
+        try await test.run("""
+            document.getElementById('conversation').innerHTML = '<a href="https://www.google.com/chrome/">Try Chrome</a>'; 0
+            """)
+        try await Task.sleep(for: .milliseconds(500))
     }
 
     // MARK: The worker for encrypted chats

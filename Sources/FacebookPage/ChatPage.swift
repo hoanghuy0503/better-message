@@ -24,6 +24,9 @@ public final class ChatPage: NSObject {
     public var onExternalLink: (URL) -> Void = { _ in }
     /// The page asks for files to send. The app lets the user choose them.
     public var onChooseFiles: (_ allowsSeveral: Bool, _ allowsFolders: Bool) async -> [URL]? = { _, _ in nil }
+    /// Facebook refuses calls in this app. Someone is calling, or the user tried to call.
+    public var onCall: (ChatThread?) -> Void = { _ in }
+    public var onAddressChange: () -> Void = {}
     /// Called with nil when the page is back.
     public var onProblem: (PageProblem?) -> Void = { _ in }
     public var onDownload: (DownloadEvent) -> Void {
@@ -124,6 +127,7 @@ public final class ChatPage: NSObject {
         // Another account may log in, and does not have the same chats.
         if let openThread { lastThread = openThread } else if webView.url != nil, !isOnMessages { lastThread = nil }
         call("window.betterMessage?.update()")
+        onAddressChange()
     }
 
     /// Opens a chat after the user clicked its notification.
@@ -152,15 +156,11 @@ public final class ChatPage: NSObject {
         call("window.betterMessage?.showNewestChats()")
     }
 
-    /// Lets the page react to a click on a notification whose chat is unknown.
-    public func clickPageNotification(id: Int) {
-        call("window.betterMessage?.clickNotification(id)", ["id": id])
-    }
-
     fileprivate func receive(_ message: PageMessage) {
         switch message {
         case .chatList(let rows, let isAtTop): onChatList(rows, isAtTop)
         case .notification(let notification): onPageNotification(notification)
+        case .call(let thread): onCall(thread)
         case .feed: if feedRedirects.allowsAttempt(now: .now) { loadMessages() }
         case .link(let url): follow(url)
         case .file(let url): URLPolicy.isFacebookFile(url) ? startDownload(url) : follow(url)
@@ -277,7 +277,7 @@ extension ChatPage: WKUIDelegate {
         }
         // Facebook opens some links as an empty window and sets its address right after. Such a
         // window is never shown: it only waits for the address. One with a size is meant for a
-        // call, and calls do not work in the app yet.
+        // call, and Facebook refuses calls in this app.
         guard windowFeatures.width == nil else { return nil }
         emptyWindow = WKWebView(frame: .zero, configuration: configuration)
         emptyWindow?.navigationDelegate = self

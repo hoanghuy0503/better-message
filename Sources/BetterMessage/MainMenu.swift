@@ -37,6 +37,8 @@ enum MainMenu {
                 item("Quit Better Message", #selector(NSApplication.terminate), "q"),
             ]),
             menu("File", [
+                item("Call in Browser", #selector(AppDelegate.callInBrowser), "c", [.command, .shift], target: app),
+                .separator(),
                 item("Close Window", #selector(NSWindow.performClose), "w"),
             ]),
             menu("Edit", [

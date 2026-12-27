@@ -8,7 +8,7 @@ final class PageMessageTests: XCTestCase {
             "text", 1, [String: Any](), ["kind": "cookies"], ["kind": "chatList", "isAtTop": true],
             ["kind": "chatList", "rows": "x", "isAtTop": true], ["kind": "chatList", "rows": [[String: Any]]()],
             ["kind": "chatList", "rows": Array(repeating: ["path": "/messages/t/1/"], count: 201), "isAtTop": true],
-            ["kind": "notification", "title": "no id"], ["kind": "notification", "id": 1],
+            ["kind": "notification", "body": "no title"],
             ["kind": "link"], ["kind": "link", "url": 5], ["kind": "link", "url": ""],
             ["kind": "link", "url": "https://example.com/" + String(repeating: "x", count: 10_000)], ["kind": "file"],
         ]
@@ -30,7 +30,7 @@ final class PageMessageTests: XCTestCase {
 
     func testCleansTextButKeepsEmojiAndVietnamese() {
         func title(_ text: String) -> String? {
-            guard case .notification(let n) = PageMessage(body: ["kind": "notification", "id": 1, "title": text]) else { return nil }
+            guard case .notification(let n) = PageMessage(body: ["kind": "notification", "title": text]) else { return nil }
             return n.title
         }
         XCTAssertEqual(title("  Nguyễn  Văn\nMẫu\u{0} "), "Nguyễn Văn Mẫu")
@@ -40,7 +40,8 @@ final class PageMessageTests: XCTestCase {
     }
 
     func testIgnoresAChatAddressThatIsNotOne() {
-        let body: [String: Any] = ["kind": "notification", "id": 1, "title": "Alice", "path": "javascript:alert(1)"]
-        XCTAssertEqual(PageMessage(body: body), .notification(PageNotification(id: 1, title: "Alice", body: "")))
+        let body: [String: Any] = ["kind": "notification", "title": "Alice", "path": "javascript:alert(1)"]
+        XCTAssertEqual(PageMessage(body: body), .notification(PageNotification(title: "Alice", body: "")))
+        XCTAssertEqual(PageMessage(body: ["kind": "call", "path": "https://evil.com/"]), .call(nil))
     }
 }
