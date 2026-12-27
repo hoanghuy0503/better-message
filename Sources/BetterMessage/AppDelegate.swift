@@ -28,6 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         _ = watcher
         page.onExternalLink = { NSWorkspace.shared.open($0) }
+        page.onChooseFiles = { [window] in await window.chooseFiles(allowsSeveral: $0, allowsFolders: $1) }
+        page.onDownload = { [weak self] in self?.report($0) }
         window.onClose = { [page] in page.showNewestChats() }
         page.hidesTopBar = !Preferences.showsTopBar
         if page.webView.url == nil { page.loadMessages() }
@@ -52,6 +54,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .thread(let thread): Task { await page.open(thread) }
         case .pageNotification(let id): page.clickPageNotification(id: id)
         case nil: break
+        }
+    }
+
+    private func report(_ event: DownloadEvent) {
+        switch event {
+        case .started(let name):
+            window.notice.show(String(format: localized("Downloading “%@”…"), name), for: nil)
+        case .saved(let file):
+            // The real address: inside the sandbox, the Downloads folder is only a link to the user's.
+            let file = file.resolvingSymlinksInPath()
+            // Makes the Downloads stack in the Dock bounce, like after a download in Safari.
+            DistributedNotificationCenter.default().post(
+                name: Notification.Name("com.apple.DownloadFileFinished"), object: file.path(percentEncoded: false)
+            )
+            window.notice.show(
+                String(format: localized("“%@” is in your Downloads folder."), file.lastPathComponent),
+                button: localized("Show in Finder")
+            ) {
+                NSWorkspace.shared.activateFileViewerSelecting([file])
+            }
+        case .failed(let name, let error):
+            window.notice.show(
+                String(format: localized("“%@” could not be saved. %@"), name, error.localizedDescription), for: .seconds(20)
+            )
         }
     }
 

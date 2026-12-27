@@ -1,5 +1,5 @@
-// Keeps the window to messages: hides Facebook's top bar, notices the news feed, and hands links to
-// other pages to the app. Runs in the isolated content world, out of reach of page scripts.
+// Keeps the window to messages: hides Facebook's top bar, notices the news feed, and hands files and
+// links to other pages to the app. Runs in the isolated content world, out of reach of page scripts.
 //
 // Which address is which kind of page is decided in Swift (URLPolicy). SETTINGS carries its lists.
 
@@ -64,13 +64,36 @@ window.addEventListener('click', (event) => {
   if (!event.isTrusted || !isIn(SETTINGS.messagePaths, location)) return;
   const link = event.target.closest?.('a[href]');
   if (!link || !/^https?:$/.test(link.protocol)) return;
+  // WebKit ignores "download" on links to another server, and that is where files from chats are.
+  const isFile = link.hasAttribute('download');
   const isFacebook = /(?:^|\.)facebook\.com$/.test(link.hostname);
-  if (isFacebook && (isIn(SETTINGS.messagePaths, link) || isIn(SETTINGS.accountPaths, link))) return;
+  const staysHere = isFacebook && (isIn(SETTINGS.messagePaths, link) || isIn(SETTINGS.accountPaths, link));
+  if (staysHere && !isFile) return;
 
   event.preventDefault();
   event.stopImmediatePropagation();
-  bridge.postMessage({ kind: 'link', url: link.href });
+  bridge.postMessage({ kind: isFile ? 'file' : 'link', url: link.href });
 }, true);
+
+// --- "Download Image" in the context menu
+
+let clickedImage = null;
+window.addEventListener('contextmenu', ({ target }) => {
+  clickedImage = target instanceof HTMLImageElement ? target.currentSrc : null;
+}, true);
+
+function saveImage() {
+  if (!clickedImage) return;
+  if (clickedImage.startsWith('https:')) {
+    bridge.postMessage({ kind: 'file', url: clickedImage });
+    return;
+  }
+  // An image that exists only in this page, such as one from an encrypted chat.
+  const link = document.createElement('a');
+  link.href = clickedImage;
+  link.download = 'photo';
+  link.click();
+}
 
 // --- Called by the app
 
@@ -82,6 +105,7 @@ function update() {
 
 Object.assign(window.betterMessage ??= {}, {
   update,
+  saveImage,
   setTopBarHidden(isHidden) { hidesTopBar = isHidden; update(); },
 });
 

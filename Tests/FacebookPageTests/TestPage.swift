@@ -7,7 +7,7 @@ import XCTest
 /// The app's real web view showing an invented page. Nothing is ever loaded from the network.
 @MainActor
 final class TestPage: NSObject, WKNavigationDelegate {
-    let page = ChatPage(dataStore: .nonPersistent())
+    let page: ChatPage
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 800), styleMask: .titled, backing: .buffered, defer: false)
     var rows: [ChatRow] = []
     var isAtTop: Bool?
@@ -17,6 +17,8 @@ final class TestPage: NSObject, WKNavigationDelegate {
     var browser: [String] = []
     /// Addresses the app let the page go to. The load itself is always stopped.
     var loads: [String] = []
+    /// Files the app started to download. Nothing is really downloaded, except from the page itself.
+    var downloads: [String] = []
     private var isShowing = false
 
     static let messages: String = {
@@ -25,9 +27,14 @@ final class TestPage: NSObject, WKNavigationDelegate {
     }()
 
     init(
-        address: String = "https://www.facebook.com/messages/", html: String = messages, hidesTopBar: Bool = true
+        address: String = "https://www.facebook.com/messages/", html: String = messages, hidesTopBar: Bool = true,
+        downloadsFolder: URL = .temporaryDirectory
     ) async throws {
         _ = NSApplication.shared
+        page = ChatPage(
+            dataStore: .nonPersistent(), downloadsFolder: downloadsFolder,
+            unfinishedFolder: .temporaryDirectory.appending(path: "BetterMessageTests-\(UUID().uuidString)")
+        )
         super.init()
         window.isReleasedWhenClosed = false
         window.contentView = page.webView
@@ -36,16 +43,17 @@ final class TestPage: NSObject, WKNavigationDelegate {
         page.onChatList = { [weak self] in self?.rows = $0; self?.isAtTop = $1; self?.reports += 1 }
         page.onPageNotification = { [weak self] in self?.notifications.append($0) }
         page.onExternalLink = { [weak self] in self?.browser.append($0.absoluteString) }
+        page.startDownload = { [weak self] in self?.downloads.append($0.absoluteString) }
 
         page.webView.loadHTMLString(html, baseURL: URL(string: address)!)
         try await waitUntil { self.isShowing }
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { isShowing = true }
+    /// The page answers whatever is not answered here.
+    override func responds(to selector: Selector!) -> Bool { super.responds(to: selector) || page.responds(to: selector) }
+    override func forwardingTarget(for selector: Selector!) -> Any? { page }
 
-    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-        page.webView(webView, didCommit: navigation)
-    }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { isShowing = true }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard isShowing else { return .allow }

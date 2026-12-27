@@ -5,6 +5,7 @@ import AppKit
 final class MainWindow: NSWindow, NSWindowDelegate {
     /// Called when the window has been closed.
     var onClose: () -> Void = {}
+    let notice = NoticeBar()
     private var hidesAfterFullScreen = false
 
     init(content: NSView) {
@@ -21,6 +22,7 @@ final class MainWindow: NSWindow, NSWindowDelegate {
         isReleasedWhenClosed = false
         tabbingMode = .disallowed
         delegate = self
+        addTitlebarAccessoryViewController(notice)
         center()
         setFrameAutosaveName("MainWindow")
     }
@@ -31,6 +33,14 @@ final class MainWindow: NSWindow, NSWindowDelegate {
     func show() {
         makeKeyAndOrderFront(nil)
         NSApp.activate()
+    }
+
+    /// Lets the user choose files to send. The page can read these files and no others.
+    func chooseFiles(allowsSeveral: Bool, allowsFolders: Bool) async -> [URL]? {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = allowsSeveral
+        panel.canChooseDirectories = allowsFolders
+        return await panel.beginSheetModal(for: self) == .OK ? panel.urls : nil
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {

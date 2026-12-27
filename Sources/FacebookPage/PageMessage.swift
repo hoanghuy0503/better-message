@@ -13,6 +13,8 @@ enum PageMessage: Equatable {
     case feed
     /// The user clicked a link that leads away from the messages page.
     case link(URL)
+    /// The user clicked a link to a file.
+    case file(URL)
 
     private static let maxRows = 200
     private static let maxName = 100
@@ -30,16 +32,16 @@ enum PageMessage: Equatable {
             guard let id = body["id"] as? Int, let title = body["title"] as? String else { return nil }
             self = .notification(PageNotification(
                 id: id,
-                title: Self.clean(title, limit: Self.maxName),
-                body: Self.clean(body["body"] as? String ?? "", limit: Self.maxText),
+                title: PlainText.clean(title, limit: Self.maxName),
+                body: PlainText.clean(body["body"] as? String ?? "", limit: Self.maxText),
                 thread: (body["path"] as? String).flatMap(ChatThread.init(path:))
             ))
         case "feed":
             self = .feed
-        case "link":
+        case let kind? where ["link", "file"].contains(kind):
             guard let address = body["url"] as? String, address.utf8.count <= Self.maxAddress,
                   let url = URL(string: address) else { return nil }
-            self = .link(url)
+            self = kind == "link" ? .link(url) : .file(url)
         default:
             return nil
         }
@@ -56,28 +58,9 @@ enum PageMessage: Equatable {
             isMuted: fields["muted"] as? Bool ?? false,
             isOwnMessage: fields["own"] as? Bool ?? false,
             textKey: key,
-            name: clean(fields["name"] as? String ?? "", limit: maxName),
-            preview: clean(fields["preview"] as? String ?? "", limit: maxText),
+            name: PlainText.clean(fields["name"] as? String ?? "", limit: maxName),
+            preview: PlainText.clean(fields["preview"] as? String ?? "", limit: maxText),
             ageInMinutes: (fields["age"] as? Int).flatMap { $0 >= 0 ? $0 : nil }
         )
     }
-
-    /// One line, no control or text-direction characters that could disguise a notification.
-    private static func clean(_ text: String, limit: Int) -> String {
-        let disguising = CharacterSet(charactersIn: "\u{202A}"..."\u{202E}")
-            .union(CharacterSet(charactersIn: "\u{2066}"..."\u{2069}"))
-        let words = text
-            .components(separatedBy: .whitespacesAndNewlines.union(.controlCharacters.subtracting(.formatCharacters)))
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
-        return String(String.UnicodeScalarView(words.unicodeScalars.filter { !disguising.contains($0) }).prefix(limit))
-    }
-}
-
-private extension CharacterSet {
-    /// Joiners that emoji and some scripts need. They are "control characters" to Foundation.
-    static let formatCharacters = CharacterSet(charactersIn: "\u{200B}"..."\u{200F}")
-        .union(CharacterSet(charactersIn: "\u{202A}"..."\u{202E}"))
-        .union(CharacterSet(charactersIn: "\u{2060}"..."\u{2069}"))
-        .union(CharacterSet(charactersIn: "\u{E0020}"..."\u{E007F}"))
 }

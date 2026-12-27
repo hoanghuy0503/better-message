@@ -10,7 +10,7 @@ final class PageMessageTests: XCTestCase {
             ["kind": "chatList", "rows": Array(repeating: ["path": "/messages/t/1/"], count: 201), "isAtTop": true],
             ["kind": "notification", "title": "no id"], ["kind": "notification", "id": 1],
             ["kind": "link"], ["kind": "link", "url": 5], ["kind": "link", "url": ""],
-            ["kind": "link", "url": "https://example.com/" + String(repeating: "x", count: 10_000)],
+            ["kind": "link", "url": "https://example.com/" + String(repeating: "x", count: 10_000)], ["kind": "file"],
         ]
         for body in bad { XCTAssertNil(PageMessage(body: body), "\(body)") }
     }

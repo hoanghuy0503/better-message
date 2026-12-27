@@ -13,6 +13,12 @@ public final class ChatPage: NSObject {
     public var onPageNotification: (PageNotification) -> Void = { _ in }
     /// An address that belongs in the user's browser.
     public var onExternalLink: (URL) -> Void = { _ in }
+    /// The page asks for files to send. The app lets the user choose them.
+    public var onChooseFiles: (_ allowsSeveral: Bool, _ allowsFolders: Bool) async -> [URL]? = { _, _ in nil }
+    public var onDownload: (DownloadEvent) -> Void {
+        get { downloads.onEvent }
+        set { downloads.onEvent = newValue }
+    }
 
     /// Whether message pages are shown without Facebook's top bar.
     public var hidesTopBar = true {
@@ -23,13 +29,22 @@ public final class ChatPage: NSObject {
     }
 
     private var scripts: PageScripts!
+    private let downloads: Downloads
     private var addressObservation: NSKeyValueObservation?
     private var feedRedirects = RedirectLimiter()
     /// See `createWebViewWith`.
     private var emptyWindow: WKWebView?
+    /// A variable for the sake of the tests, which never use the network.
+    lazy var startDownload: (URL) -> Void = { [webView, downloads] url in
+        webView.startDownload(using: URLRequest(url: url)) { downloads.add($0) }
+    }
 
-    /// `dataStore` is replaced only by tests. The default one keeps the user logged in.
-    public init(dataStore: WKWebsiteDataStore = .default()) {
+    /// The parameters are for tests. The default data store keeps the user logged in.
+    public init(
+        dataStore: WKWebsiteDataStore = .default(), downloadsFolder: URL = .downloadsDirectory,
+        unfinishedFolder: URL = .temporaryDirectory.appending(path: "Unfinished Downloads")
+    ) {
+        downloads = Downloads(folder: downloadsFolder, unfinished: unfinishedFolder)
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = dataStore
         // Required for messages to arrive while the window is closed. With the default policy,
@@ -38,8 +53,10 @@ public final class ChatPage: NSObject {
         // Pages may open windows, and so the browser, only in response to a click.
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
 
-        webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1200, height: 800), configuration: configuration)
+        let view = PageView(frame: NSRect(x: 0, y: 0, width: 1200, height: 800), configuration: configuration)
+        webView = view
         super.init()
+        view.onSaveImage = { [weak self] in self?.call("window.betterMessage?.saveImage()") }
 
         scripts = PageScripts(controller: configuration.userContentController, handler: Bridge(page: self))
         webView.navigationDelegate = self
@@ -96,8 +113,10 @@ public final class ChatPage: NSObject {
         case .notification(let notification): onPageNotification(notification)
         case .feed: if feedRedirects.allowsRedirect(now: .now) { loadMessages() }
         case .link(let url): follow(url)
+        case .file(let url): URLPolicy.isFacebookFile(url) ? startDownload(url) : follow(url)
         }
     }
+
 
     /// Opens an address the user chose: messages here, anything else in the browser.
     private func follow(_ url: URL) {
@@ -132,6 +151,8 @@ extension ChatPage: WKNavigationDelegate {
         }
         // Frames inside the page are Facebook's business. New windows come to `createWebViewWith`.
         guard action.targetFrame?.isMainFrame == true else { return .allow }
+        // A file that the page made itself, such as one it decrypted.
+        if action.shouldPerformDownload { return .download }
 
         let isLink = action.navigationType == .linkActivated && isOnMessages
         switch URLPolicy.destination(of: url, isLink: isLink) {
@@ -142,9 +163,37 @@ extension ChatPage: WKNavigationDelegate {
         }
         return .cancel
     }
+
+    public func webView(
+        _ webView: WKWebView, decidePolicyFor response: WKNavigationResponse
+    ) async -> WKNavigationResponsePolicy {
+        Self.policy(for: response.response, canShow: response.canShowMIMEType)
+    }
+
+    /// Saves what cannot be shown, and what the server wants to be saved.
+    static func policy(for response: URLResponse, canShow: Bool) -> WKNavigationResponsePolicy {
+        let disposition = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition")
+        let isAttachment = disposition?.lowercased().hasPrefix("attachment") ?? false
+        if canShow && !isAttachment { return .allow }
+        return response.url.map(URLPolicy.isFacebookFile) == true ? .download : .cancel
+    }
+
+    public func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        downloads.add(download)
+    }
+
+    public func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        downloads.add(download)
+    }
 }
 
 extension ChatPage: WKUIDelegate {
+    public func webView(
+        _ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo
+    ) async -> [URL]? {
+        await onChooseFiles(parameters.allowsMultipleSelection, parameters.allowsDirectories)
+    }
+
     /// The app has one window, so a page never gets another one.
     public func webView(
         _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,

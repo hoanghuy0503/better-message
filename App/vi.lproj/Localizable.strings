@@ -32,6 +32,12 @@
 "Zoom" = "Thu phóng";
 "Bring All to Front" = "Đưa tất cả ra phía trước";
 
+/* Downloads */
+"Downloading “%@”…" = "Đang tải xuống “%@”…";
+"“%@” is in your Downloads folder." = "“%@” đã nằm trong thư mục Tải về.";
+"Show in Finder" = "Hiển thị trong Finder";
+"“%@” could not be saved. %@" = "Không thể lưu “%@”. %@";
+
 /* Notifications */
 "New message" = "Tin nhắn mới";
 "Notifications are working." = "Thông báo đang hoạt động.";

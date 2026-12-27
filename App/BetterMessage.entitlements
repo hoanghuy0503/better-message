@@ -7,5 +7,11 @@
 	<true/>
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<!-- Files the user chooses, pastes or drops, to send them. -->
+	<key>com.apple.security.files.user-selected.read-only</key>
+	<true/>
+	<!-- Files the user saves from a chat. -->
+	<key>com.apple.security.files.downloads.read-write</key>
+	<true/>
 </dict>
 </plist>

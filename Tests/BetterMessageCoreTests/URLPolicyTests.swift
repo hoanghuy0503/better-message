@@ -2,6 +2,18 @@
 import XCTest
 
 final class URLPolicyTests: XCTestCase {
+    func testKnowsWhereFacebookKeepsFiles() {
+        for file in ["https://cdn.fbsbx.com/v/x.pdf", "https://scontent.fxyz1-1.fna.fbcdn.net/x.jpg", "https://www.facebook.com/x"] {
+            XCTAssertTrue(URLPolicy.isFacebookFile(URL(string: file)!), file)
+        }
+        for other in [
+            "http://cdn.fbsbx.com/x", "https://fbcdn.net.evil.com/x", "https://notfbcdn.net/x", "https://example.com/x",
+            "blob:https://www.facebook.com/1", "file:///etc/passwd", "data:text/plain,x",
+        ] {
+            XCTAssertFalse(URLPolicy.isFacebookFile(URL(string: other)!), other)
+        }
+    }
+
     func testAcceptsFacebookAndItsSubdomains() {
         for host in ["facebook.com", "www.facebook.com", "m.facebook.com", "WWW.Facebook.COM", "a.b.facebook.com"] {
             XCTAssertTrue(URLPolicy.isFacebookHost(host), host)

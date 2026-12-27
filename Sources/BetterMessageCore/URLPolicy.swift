@@ -9,9 +9,12 @@ public enum URLPolicy {
     /// True for `facebook.com` and its real subdomains only.
     ///
     /// The match is anchored on a dot, so `notfacebook.com` and `facebook.com.evil.com` fail.
-    public static func isFacebookHost(_ host: String) -> Bool {
-        let host = host.lowercased()
-        return host == "facebook.com" || host.hasSuffix(".facebook.com")
+    public static func isFacebookHost(_ host: String) -> Bool { isHost(host, in: ["facebook.com"]) }
+
+    /// Whether an address is on the servers where Facebook keeps its pages and the files in chats.
+    public static func isFacebookFile(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https"
+            && isHost(url.host(percentEncoded: true) ?? "", in: ["facebook.com", "fbcdn.net", "fbsbx.com"])
     }
 
     /// Whether a script message may be processed at all.
@@ -79,6 +82,11 @@ public enum URLPolicy {
         else { return url }
         // The target can be a wrapped link again. It is always shorter, so this ends.
         return unwrapped(target)
+    }
+
+    private static func isHost(_ host: String, in domains: [String]) -> Bool {
+        let host = host.lowercased()
+        return domains.contains { host == $0 || host.hasSuffix("." + $0) }
     }
 
     private static func isFacebookPage(_ url: URL) -> Bool {
