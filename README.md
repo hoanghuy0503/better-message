@@ -5,9 +5,9 @@ A small macOS app that shows Facebook's messages page in its own window, without
 > **Unofficial.** Better Message is an independent project. It is not affiliated with, endorsed by or
 > supported by Meta. Facebook can change its site or its rules at any time. Use it at your own risk.
 
-**Status: early development, no release yet.** Everything under "What it does" exists. Files, opening at login,
-recovery from problems and the handover of calls are new and not yet confirmed with a real account. A private
-composer that hides when you are typing is still to come.
+**Status: early development, no release yet.** Everything under "What it does" works with a real account and
+Facebook in English. With Facebook in Vietnamese it has only been tested with invented chats. A private composer
+that hides when you are typing is still to come.
 
 ## What it does
 
@@ -90,8 +90,6 @@ been built and tested with Xcode 27 on macOS 27.
   such as Groups, only those chats count after a minute or two.
 - When you close the window, or do not use it for a minute or two, the chat list goes back to its top. New
   messages appear there, and further down the app could not see them.
-- Muted chats are recognised by their crossed-out bell. This has not been confirmed with a real one yet, so
-  please report a muted chat that still notifies you.
 - On a computer, Facebook restores encrypted chats only with a PIN, a 40-character code or a one-time code
   from your phone. If **Restore now** answers "Something isn't working", your account may not have a PIN yet.
   [Create one](https://www.facebook.com/help/messenger-app/479091330683112) in the Messenger app on your

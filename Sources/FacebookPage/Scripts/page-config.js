@@ -50,7 +50,7 @@ const PAGE = Object.freeze({
   ownAction: /^\p{Cf}*(?:You|Bạn)\s/iu,
 
   // A muted chat has a crossed-out bell in its row. Its label is translated, its shape is not.
-  // Read in Facebook's own scripts. UNVERIFIED on a muted chat, and so is the Vietnamese label.
+  // Read in Facebook's own scripts and confirmed with a muted chat. UNVERIFIED: the Vietnamese label.
   mutedIcon: 'svg path[d^="M2.5 6c0-.322"]',
   labelled: '[aria-label], [title], img[alt]',
   mutedLabel: /\bmuted\b|\bnotifications? (?:are |is )?off\b|đã tắt (?:thông báo|tiếng)/i,
