@@ -356,6 +356,22 @@ final class ComposerTests: XCTestCase {
         try await app.waitForHint("You are in Facebook's own box")
     }
 
+    /// An element that is removed loses the focus without any event.
+    func testTypingGoesToTheFieldAfterADialogHasClosed() async throws {
+        let app = try await TestApp(chat: alice)
+        try await app.test.waitUntil { !app.pageHasFocus }
+        try await app.test.run("""
+            document.body.insertAdjacentHTML('beforeend',
+              '<div role="dialog" id="question" style="position: fixed; top: 100px"><input></div>'); 0
+            """)
+        try await app.click("#question input")
+        try await Task.sleep(for: .milliseconds(200))
+        app.type("a")
+        XCTAssertEqual(app.text, "", "the dialog has the keyboard")
+        try await app.test.run("document.getElementById('question').remove(); 0")
+        try await app.test.waitUntil { app.type("b"); return app.text.hasPrefix("b") }
+    }
+
     func testNothingIsMarkedAsReadWhileTheUserIsAway() async throws {
         let app = try await TestApp(chat: alice)
         app.window.isInFront = false

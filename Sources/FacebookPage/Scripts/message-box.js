@@ -170,10 +170,11 @@ window.addEventListener('keydown', (event) => {
 // Facebook moves the focus into its box by itself, for example when a chat opens, a reply starts or a file has been
 // chosen. The app has to know whether it was the user, because others can see when someone types there.
 let chosenBox = null;
+let focused = null;
 
 function reportFocus() {
+  const element = focused = document.activeElement;
   if (!PAGE.anyThreadPath.test(location.pathname)) return;
-  const element = document.activeElement;
   let place = 'nothing';
   if (element?.matches(PAGE.messageBox)) {
     // A second box that already has text in it is for changing an old message.
@@ -190,6 +191,9 @@ function forgetChosenBox() { chosenBox = null; }
 
 window.addEventListener('focusin', reportFocus, true);
 window.addEventListener('focusout', reportFocus, true);
+// An element that is removed, for example with its dialog, loses the focus without any event.
+new MutationObserver(() => { if (focused?.isConnected === false) reportFocus(); })
+  .observe(document, { childList: true, subtree: true });
 window.addEventListener('pointerdown', (event) => {
   if (!event.isTrusted) return;
   const elements = document.elementsFromPoint(event.clientX, event.clientY);
