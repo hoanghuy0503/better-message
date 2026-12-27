@@ -153,6 +153,16 @@ final class ChatThreadTests: XCTestCase {
         XCTAssertEqual(ChatThread(path: "/messages/t/alice.example")?.id, "alice.example")
     }
 
+    func testParsesChatsInFolders() throws {
+        for path in ["/messages/marketplace/t/1001/", "/messages/archived/t/1001/", "/messages/e2ee/requests/t/1001/"] {
+            let thread = try XCTUnwrap(ChatThread(path: path), path)
+            XCTAssertEqual(thread.path, path)
+            XCTAssertEqual(thread.url.absoluteString, "https://www.facebook.com" + path)
+            XCTAssertEqual(thread.isEncrypted, path.contains("e2ee"))
+            XCTAssertEqual(thread, ChatThread(path: "/messages/t/1001/"), "the same chat, wherever it is")
+        }
+    }
+
     func testReadsTheChatFromAnAddress() {
         XCTAssertEqual(ChatThread(url: URL(string: "https://www.facebook.com/messages/t/1001/?x=1#y")!)?.id, "1001")
         for address in [
@@ -167,6 +177,7 @@ final class ChatThreadTests: XCTestCase {
         for path in [
             "", "/", "/messages/", "/messages/t/", "/messages/t//", "messages/t/1/", "/t/1/", "/messages/t/1/extra/",
             "/x/messages/t/1/", "/messages/t/../", "/messages/t/./", "/messages/t/1?next=evil", "/messages/t/a b/",
+            "/messages/marketplace/", "/messages/somewhere/t/1/", "/messages/archived/marketplace/t/1/", "/messages/archived/e2ee/t/1/",
             "/messages/t/%2e%2e/", "//evil.com/messages/t/1/", "https://evil.com/messages/t/1/",
             "/messages/t/" + String(repeating: "1", count: 129) + "/", "/messages/t/ấ/",
         ] {

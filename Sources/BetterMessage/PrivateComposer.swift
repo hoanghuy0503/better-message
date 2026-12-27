@@ -10,6 +10,9 @@ final class PrivateComposer: NSView, NSTextViewDelegate {
     private let page: ChatPage
     private var drafts = Drafts()
     private var focus = ComposerFocus()
+    private var openedAt = ContinuousClock.now
+    /// The app cannot see whether a chat outside of the main list is unread. Facebook gets this long to mark it as read.
+    private static let readingTime: Duration = .seconds(2)
     private var problem: SendProblem?
     private var isSending = false
     private var isOn = false
@@ -51,6 +54,11 @@ final class PrivateComposer: NSView, NSTextViewDelegate {
             focus.chatChanged()
             problem = nil
             showDraft()
+            openedAt = .now
+            Task { [weak self] in
+                try? await Task.sleep(for: Self.readingTime)
+                self?.moveFocus()
+            }
         }
         let isNew = isOn && !self.isOn
         self.isOn = isOn
@@ -150,7 +158,8 @@ final class PrivateComposer: NSView, NSTextViewDelegate {
     private func moveFocus() {
         guard !isHidden, let window = window as? MainWindow else { return }
         let isIdle = window.firstResponder === field && (field.string.isEmpty || !hasWritten)
-        switch focus.nextMove(isUnread: page.isOpenChatUnread, isIdle: isIdle, isWatching: window.isInUse) {
+        let isUnread = page.isOpenChatUnread ?? (.now < openedAt + Self.readingTime)
+        switch focus.nextMove(isUnread: isUnread, isIdle: isIdle, isWatching: window.isInUse) {
         case .toComposer: window.makeFirstResponder(field)
         case .toPage: window.giveFocusToPage()
         case nil: break

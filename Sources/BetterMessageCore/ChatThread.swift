@@ -8,8 +8,14 @@ public struct ChatThread: Hashable, Sendable {
     public let id: String
     /// End-to-end encrypted chats live under `/messages/e2ee/t/<id>/`.
     public let isEncrypted: Bool
+    /// Chats that are not in the main list have their folder in the address: `/messages/marketplace/t/<id>/`.
+    public let folder: String?
 
-    public var path: String { "/messages/\(isEncrypted ? "e2ee/" : "")t/\(id)/" }
+    private static let folders: Set = [
+        "archived", "filtered", "groups", "marketplace", "people", "requests", "restricted", "search",
+    ]
+
+    public var path: String { "/messages/\(isEncrypted ? "e2ee/" : "")\(folder.map { $0 + "/" } ?? "")t/\(id)/" }
     public var url: URL { URL(string: "https://www.facebook.com\(path)")! }
 
     /// Parses an exact chat path. Anything before, after or between the expected parts is rejected.
@@ -23,10 +29,13 @@ public struct ChatThread: Hashable, Sendable {
         parts.removeFirst()
         let isEncrypted = parts.first == "e2ee"
         if isEncrypted { parts.removeFirst() }
+        let folder = parts.first.flatMap { Self.folders.contains($0) ? $0 : nil }
+        if folder != nil { parts.removeFirst() }
 
         guard parts.count == 2, parts[0] == "t", Self.isValidID(parts[1]) else { return nil }
         self.id = parts[1]
         self.isEncrypted = isEncrypted
+        self.folder = folder
     }
 
     public init?(url: URL) {

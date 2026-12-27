@@ -329,6 +329,22 @@ final class ComposerTests: XCTestCase {
         try await app.test.waitUntil { app.pageHasFocus }
     }
 
+    /// The app cannot see whether they are unread.
+    func testChatsInFoldersWorkAndGetTimeToBeMarkedAsRead() async throws {
+        let app = try await TestApp(chat: alice)
+        try await app.open("/messages/marketplace/t/1003/")
+        XCTAssertFalse(app.composer.isHidden)
+        try await app.test.waitUntil { app.pageHasFocus }
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertTrue(app.pageHasFocus)
+        try await app.test.waitUntil { !app.pageHasFocus }
+        app.type("Is it still available?")
+        app.press("\r")
+        try await app.waitUntilSent(["1003: Is it still available?"])
+        try await app.click("[role=textbox]")
+        try await app.waitForHint("You are in Facebook's own box")
+    }
+
     func testNothingIsMarkedAsReadWhileTheUserIsAway() async throws {
         let app = try await TestApp(chat: alice)
         app.window.isInFront = false
@@ -437,6 +453,7 @@ private final class TestApp {
         test.page.onAddressChange = { [composer] in composer.update(isOn: true) }
         composer.update(isOn: true)
         window.isInFront = true
+        try await test.show("{ id: 1001, name: 'Alice Example', text: 'Old' }, { id: 1002, name: 'Bob Example', text: 'Old' }")
         guard let chat else { return }
         try await open(chat)
         try await test.waitUntil { !self.pageHasFocus }

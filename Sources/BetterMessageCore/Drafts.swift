@@ -11,9 +11,17 @@ public struct OutgoingMessage: Equatable, Sendable {
 public struct Drafts: Sendable {
     /// The chat whose draft is showing.
     public private(set) var thread: ChatThread?
-    /// By address, because an encrypted and a normal chat with the same person are two different places.
-    private var texts: [String: String] = [:]
+    private var texts: [Chat: String] = [:]
     private var outbox: [OutgoingMessage] = []
+
+    /// An encrypted and a normal chat with the same person are two chats. One that moves to another folder, such as an
+    /// accepted message request, is still the same.
+    private struct Chat: Hashable {
+        let id: String
+        let isEncrypted: Bool
+
+        init(_ thread: ChatThread) { (id, isEncrypted) = (thread.id, thread.isEncrypted) }
+    }
 
     public init() {}
 
@@ -21,10 +29,10 @@ public struct Drafts: Sendable {
 
     /// The draft of the open chat. Without a chat there is none.
     public var text: String {
-        get { thread.flatMap { texts[$0.path] } ?? "" }
+        get { thread.flatMap { texts[Chat($0)] } ?? "" }
         set {
             guard let thread else { return }
-            texts[thread.path] = newValue.isEmpty ? nil : newValue
+            texts[Chat(thread)] = newValue.isEmpty ? nil : newValue
         }
     }
 
@@ -52,8 +60,8 @@ public struct Drafts: Sendable {
             return
         }
         for message in outbox.reversed() {
-            let path = message.thread.path
-            texts[path] = [message.text, texts[path]].compactMap(\.self).joined(separator: "\n")
+            let chat = Chat(message.thread)
+            texts[chat] = [message.text, texts[chat]].compactMap(\.self).joined(separator: "\n")
         }
         outbox = []
     }

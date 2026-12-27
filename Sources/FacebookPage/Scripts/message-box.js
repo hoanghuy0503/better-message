@@ -172,7 +172,7 @@ window.addEventListener('keydown', (event) => {
 let chosenBox = null;
 
 function reportFocus() {
-  if (!PAGE.threadPath.test(location.pathname)) return;
+  if (!PAGE.anyThreadPath.test(location.pathname)) return;
   const element = document.activeElement;
   let place = 'nothing';
   if (element?.matches(PAGE.messageBox)) {

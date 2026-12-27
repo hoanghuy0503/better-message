@@ -55,7 +55,8 @@ public final class ChatPage: NSObject {
     private var addressObservation: NSKeyValueObservation?
     /// The chat below an open photo, or in the list next to a message folder.
     private var lastThread: ChatThread?
-    private var unreadThreads: Set<ChatThread> = []
+    /// The chats in the main list, and whether they are unread.
+    private var listedThreads: [ChatThread: Bool] = [:]
     private var feedRedirects = RetryLimiter()
     private var crashReloads = RetryLimiter()
     private var hasDocument = false
@@ -110,7 +111,10 @@ public final class ChatPage: NSObject {
     public var isOnMessages: Bool { webView.url.map(URLPolicy.isMessagesPage) ?? false }
 
     /// Whether the open chat has unread messages. Facebook marks them as read once the page has the keyboard focus.
-    public var isOpenChatUnread: Bool { openThread.map(unreadThreads.contains) ?? false }
+    /// Nil if the main list does not tell, for example because the chat is in a folder.
+    public var isOpenChatUnread: Bool? {
+        openThread.flatMap { $0.folder == nil ? listedThreads[$0] : nil }
+    }
 
     public func loadMessages() {
         webView.load(URLRequest(url: URLPolicy.messagesURL))
@@ -208,7 +212,7 @@ public final class ChatPage: NSObject {
         switch message {
         case .chatList(let rows, let isAtTop):
             onChatList(rows, isAtTop)
-            unreadThreads = Set(rows.filter(\.isUnread).map(\.thread))
+            listedThreads = Dictionary(rows.map { ($0.thread, $0.isUnread) }, uniquingKeysWith: { first, _ in first })
             onReadingChange()
         case .notification(let notification): onPageNotification(notification)
         case .refusedCall: onRefusedCall()

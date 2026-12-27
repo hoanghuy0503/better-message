@@ -51,6 +51,13 @@ final class DraftsTests: XCTestCase {
         XCTAssertEqual(draft(for: alice), "not encrypted")
     }
 
+    func testADraftFollowsItsChatToAnotherFolder() {
+        write("for a stranger", to: ChatThread(path: "/messages/requests/t/1003/")!)
+        XCTAssertEqual(draft(for: ChatThread(path: "/messages/t/1003/")!), "for a stranger")
+        drafts.submit()
+        XCTAssertEqual(next, "/messages/t/1003/: for a stranger")
+    }
+
     func testWithoutAChatThereIsNothingToWriteOrSend() {
         drafts.text = "for nobody"
         XCTAssertEqual(drafts.text, "")

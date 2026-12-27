@@ -30,6 +30,8 @@ const PAGE = Object.freeze({
   // Chat rows are links to /messages/t/<id>/, or /messages/e2ee/t/<id>/ when encrypted.
   chatLinks: 'a[href*="/t/"]',
   threadPath: /^\/messages\/(?:e2ee\/)?t\/[A-Za-z0-9._-]+\/?$/,
+  // Folders such as Marketplace have their own addresses: /messages/marketplace/t/<id>/.
+  anyThreadPath: /^\/messages\/(?:[a-z0-9]+\/)*t\/[A-Za-z0-9._-]+\/?$/,
   threadPathInText: /\/messages\/(?:e2ee\/)?t\/[A-Za-z0-9._-]+/,
   // Facebook removes chat rows that are more than about 1000 pixels outside the visible part of the
   // list. At half that distance they are certainly still there.
