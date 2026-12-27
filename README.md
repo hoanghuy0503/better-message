@@ -27,31 +27,37 @@ the way to Active Status. With Facebook in Vietnamese it has only been tested wi
 
 **To log out or switch accounts**, turn on **View → Show Facebook's Top Bar**. The account menu is there.
 
-**To hide when you are typing**, turn on **Better Message → Hide Typing Indicator**. A private field appears below
-the page. Facebook learns nothing about what you write there until you press Enter. Then the app puts the text into
-Facebook's own box and sends it once. Shift+Enter starts a new line. [More about it](#hide-typing-indicator).
+**To hide when you are typing**, turn on **Better Message → Hide Typing Indicator**. The page loads again, and from
+then on others do not see "typing…" while you write. [How it works](#hide-typing-indicator)
 
 **To hide when you are active**, use Facebook's own setting: click ••• above your chats, then **Preferences →
 Active Status**. Facebook and Messenger each have their own, so check the apps on your phone as well.
 
 ### Hide Typing Indicator
 
-- When you press Enter, others may see "typing…" for a moment, because the text passes through Facebook's box.
-- Facebook's own box is still there, above the private field. If you write in it, others can see that you are typing.
-  The line below the private field turns orange to remind you.
+Facebook can switch "typing…" off for a single chat, and its page looks that up before it reports that you are
+typing. While this option is on, the app makes the answer "off" for every chat, so the page reports nothing. No
+other part of Facebook's code is changed, and no traffic is blocked or altered.
+
+- It only works in this app. Others still see when you type on your phone or in a browser.
+- You still see when others are typing.
+- Facebook can change its page at any time. If the app can no longer change the answer, it notices before you type
+  and shows a private field below the page. If Facebook stops looking up the answer, the app cannot notice, and
+  others see you typing again.
+
+**The private field** keeps what you write to itself until you press Enter. Then the app puts the text into Facebook's
+own box and sends it once. Others may see "typing…" for that moment. Shift+Enter starts a new line.
+
+- Facebook's own box is still there. If you write in it, others can see that you are typing. The line below the
+  private field turns orange to remind you.
 - Every chat keeps its own draft, and a draft can only be sent to that chat. If another chat opens in the meantime,
   or the app cannot tell for certain which box belongs to the chat, it sends nothing, keeps your text and tells
   you why.
 - Drafts exist only in memory. They are gone when you quit the app.
-- To answer a certain message, choose **Reply** on the page as usual, then write in the private field.
-- Pictures and files wait in Facebook's own box, even if you paste them into the private field. They go along with
-  your next message. To send them without text, click Facebook's own send button.
-- "@name" is sent as plain text. To mention someone, use Facebook's own box.
+- To answer a certain message, choose **Reply** on the page as usual. Pictures and files wait in Facebook's own box
+  and go along with your next message. "@name" is sent as plain text.
 - Facebook marks a chat as read only while its page has the keyboard. The app lends it the keyboard for a moment, but
   not while you are writing. Until you have sent the message, the chat can stay unread.
-
-According to Facebook's code, chats without end-to-end encryption show others that you are typing only while your
-Active Status is on.
 
 ## Install
 1. Download the .dmg from Releases and drag Better Message to Applications.
@@ -104,15 +110,16 @@ been built and tested with Xcode 27 on macOS 27.
   records the click and also warns about some harmful sites.
 - There is no telemetry and no update check. All network traffic comes from Facebook's page, and
   Facebook sees what it would see in any browser.
-- The app sends a message only when you press Enter in the private field. Apart from that it never acts for you. It
-  uses no unofficial API and does not pose as another browser.
-- What you write in the private field stays in memory until you press Enter. The app never writes it to disk.
+- The app never acts for you, with one exception: if the [private field](#hide-typing-indicator) appears and you
+  press Enter in it, the app sends that message through Facebook's own box. Until then the text stays in memory
+  and is never written to disk.
+- The app uses no unofficial API and does not pose as another browser.
 
 ## Limitations
 
 - Releases are not notarized by Apple and run on Apple Silicon only.
-- The app relies on how Facebook builds its page. A redesign can break notifications, the badge or the
-  hidden top bar until the app is updated.
+- The app relies on how Facebook builds its page. A redesign can break notifications, the badge, the hidden
+  top bar or Hide Typing Indicator until the app is updated.
 - The badge looks at the 20 chats at the top of the list, or a few less in a small window, because
   Facebook's page does not hold the others. Muted chats do not count. If you leave the list on a filter
   such as Groups, only those chats count after a minute or two.
