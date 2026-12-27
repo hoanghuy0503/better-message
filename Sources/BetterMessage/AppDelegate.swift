@@ -34,9 +34,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         page.hidesTopBar = !Preferences.showsTopBar
         zoom(to: Preferences.zoom)
         if page.webView.url == nil { page.loadMessages() }
-        window.show()
+        // Right after a login the user has other things to do. Messages arrive without the window too.
+        let isInBackground = LoginItem.hasOpenedApp
+        if !isInBackground { window.show() }
         Task {
-            guard await !notifier.requestPermission(), !Preferences.skipsNotificationReminder else { return }
+            guard await !notifier.requestPermission(), !Preferences.skipsNotificationReminder, !isInBackground else { return }
             await notifier.explainTurnedOff(in: window, isReminder: true)
         }
     }
@@ -92,6 +94,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         page.hidesTopBar = !Preferences.showsTopBar
     }
 
+    @objc func toggleOpenAtLogin() {
+        do {
+            try LoginItem.toggle()
+        } catch {
+            window.show()
+            NSAlert(error: error).beginSheetModal(for: window)
+        }
+    }
+
     @objc func sendTestNotification() {
         Task {
             guard await !notifier.sendTest() else { return }
@@ -126,6 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
+        case #selector(toggleOpenAtLogin): item.state = LoginItem.isOn ? .on : .off
         case #selector(toggleMessagePreviews): item.state = Preferences.hidesMessagePreviews ? .on : .off
         case #selector(toggleTopBar): item.state = Preferences.showsTopBar ? .on : .off
         case #selector(toggleWebInspector): item.state = page.webView.isInspectable ? .on : .off

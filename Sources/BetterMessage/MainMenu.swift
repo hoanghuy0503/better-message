@@ -26,6 +26,7 @@ enum MainMenu {
                 .separator(),
                 item("Hide Message Previews", #selector(AppDelegate.toggleMessagePreviews), target: app),
                 item("Send Test Notification", #selector(AppDelegate.sendTestNotification), target: app),
+                item("Open at Login", #selector(AppDelegate.toggleOpenAtLogin), target: app),
                 .separator(),
                 menu("Services", services),
                 .separator(),
