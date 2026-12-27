@@ -15,8 +15,8 @@ enum PageMessage: Equatable {
     case link(URL)
     /// The user clicked a link to a file.
     case file(URL)
-    /// Facebook says that this app cannot take part in a call. The chat is a guess, by its name.
-    case call(ChatThread?)
+    /// Facebook says that this app cannot take part in a call.
+    case call
 
     private static let maxRows = 200
     private static let maxName = 100
@@ -40,7 +40,7 @@ enum PageMessage: Equatable {
         case "feed":
             self = .feed
         case "call":
-            self = .call((body["path"] as? String).flatMap(ChatThread.init(path:)))
+            self = .call
         case let kind? where ["link", "file"].contains(kind):
             guard let address = body["url"] as? String, address.utf8.count <= Self.maxAddress,
                   let url = URL(string: address) else { return nil }

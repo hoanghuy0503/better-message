@@ -34,7 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         page.onChooseFiles = { [window] in await window.chooseFiles(allowsSeveral: $0, allowsFolders: $1) }
         page.onDownload = { [weak self] in self?.report($0) }
         page.onProblem = { [weak self] in self?.report($0) }
-        page.onCall = { [weak self] in self?.reportCall(in: $0) }
+        page.onCall = { [weak self] in self?.reportCall() }
         page.onAddressChange = { [weak self] in self?.updateCallButton() }
         updateCallButton()
         window.problem.onRetry = { [page] in page.reload() }
@@ -64,13 +64,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .message(let thread):
             window.show()
             if let thread { Task { await page.open(thread) } }
-        case .call(let thread):
-            openInBrowser(thread)
+        case .call:
+            openInBrowser(nil)
         }
     }
 
-    /// Opens a chat in Chrome, or in the default browser if Chrome is not installed. Without a chat it
-    /// opens all of them: Facebook rings on every page.
+    /// Opens a chat in Chrome, or in the default browser if Chrome is not installed. Without a chat it opens
+    /// the messages page, where an incoming call rings as well.
     private func openInBrowser(_ thread: ChatThread?) {
         let url = thread?.url ?? URLPolicy.messagesURL
         if let chrome = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") {
@@ -82,14 +82,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func updateCallButton() { window.callButton.isEnabled = page.openThread != nil }
 
-    private func reportCall(in thread: ChatThread?) {
+    private func reportCall() {
         // Whoever uses the window sees Facebook's own dialog, and may have started the call.
-        guard window.isInUse else { return notifier.showCall(in: thread) }
+        guard window.isInUse else { return notifier.showCall() }
         window.notice.show(
             localized("Facebook does not allow calls in this app."), for: .seconds(30), button: localized("Call in Browser")
         ) { [weak self] in
             guard let self else { return }
-            openInBrowser(thread ?? page.openThread)
+            openInBrowser(page.openThread)
         }
     }
 

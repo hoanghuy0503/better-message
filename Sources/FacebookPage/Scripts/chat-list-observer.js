@@ -204,23 +204,12 @@ setInterval(() => {
 
 // --- Calls
 
-// The dialog may name the person or group. If so, their chat is the one with the longest matching name.
-function chatNamedIn(dialog) {
-  let bestName = '', bestPath = null;
-  for (const link of document.querySelectorAll(PAGE.chatLinks)) {
-    const path = threadPathOf(link);
-    const name = path ? textBlocksIn(link, link.querySelector(PAGE.timeLabel))[0]?.text ?? '' : '';
-    if (name.length > bestName.length && dialog.textContent.includes(name)) [bestName, bestPath] = [name, path];
-  }
-  return bestPath;
-}
-
 let hadCallDialog = false;
 
 function checkForCall() {
-  const dialog = document.querySelector(PAGE.chromeLink)?.closest('[role="dialog"]');
-  if (dialog && !hadCallDialog) bridge.postMessage({ kind: 'call', path: chatNamedIn(dialog) });
-  hadCallDialog = Boolean(dialog);
+  const hasCallDialog = document.querySelector(PAGE.chromeLinkInDialog) !== null;
+  if (hasCallDialog && !hadCallDialog) bridge.postMessage({ kind: 'call' });
+  hadCallDialog = hasCallDialog;
 }
 
 // --- Notifications from the page (see notification-shim.js)

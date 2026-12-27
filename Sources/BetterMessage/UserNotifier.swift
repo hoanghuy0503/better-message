@@ -5,10 +5,11 @@ import UserNotifications
 /// Shows macOS notifications and reports clicks on them.
 @MainActor
 final class UserNotifier: NSObject {
-    /// What a notification was about. The chat is not always known.
+    /// What a notification was about.
     enum Subject {
+        /// The chat is not always known.
         case message(ChatThread?)
-        case call(ChatThread?)
+        case call
     }
 
     private let center = UNUserNotificationCenter.current()
@@ -48,11 +49,11 @@ final class UserNotifier: NSObject {
         post(content)
     }
 
-    func showCall(in thread: ChatThread?) {
+    func showCall() {
         let content = UNMutableNotificationContent()
         content.title = localized("Incoming call")
         content.body = localized("Click to answer in your browser.")
-        content.userInfo = ["isCall": true, "thread": thread?.path ?? ""]
+        content.userInfo = ["isCall": true]
         post(content)
     }
 
@@ -106,6 +107,6 @@ extension UserNotifier: UNUserNotificationCenterDelegate {
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
         let info = response.notification.request.content.userInfo
         let thread = (info["thread"] as? String).flatMap(ChatThread.init(path:))
-        await handleClick(info["isCall"] == nil ? .message(thread) : .call(thread))
+        await handleClick(info["isCall"] == nil ? .message(thread) : .call)
     }
 }

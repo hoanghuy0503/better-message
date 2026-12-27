@@ -25,7 +25,7 @@ public final class ChatPage: NSObject {
     /// The page asks for files to send. The app lets the user choose them.
     public var onChooseFiles: (_ allowsSeveral: Bool, _ allowsFolders: Bool) async -> [URL]? = { _, _ in nil }
     /// Facebook refuses calls in this app. Someone is calling, or the user tried to call.
-    public var onCall: (ChatThread?) -> Void = { _ in }
+    public var onCall: () -> Void = {}
     public var onAddressChange: () -> Void = {}
     /// Called with nil when the page is back.
     public var onProblem: (PageProblem?) -> Void = { _ in }
@@ -160,7 +160,7 @@ public final class ChatPage: NSObject {
         switch message {
         case .chatList(let rows, let isAtTop): onChatList(rows, isAtTop)
         case .notification(let notification): onPageNotification(notification)
-        case .call(let thread): onCall(thread)
+        case .call: onCall()
         case .feed: if feedRedirects.allowsAttempt(now: .now) { loadMessages() }
         case .link(let url): follow(url)
         case .file(let url): URLPolicy.isFacebookFile(url) ? startDownload(url) : follow(url)

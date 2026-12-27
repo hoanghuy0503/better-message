@@ -42,6 +42,5 @@ final class PageMessageTests: XCTestCase {
     func testIgnoresAChatAddressThatIsNotOne() {
         let body: [String: Any] = ["kind": "notification", "title": "Alice", "path": "javascript:alert(1)"]
         XCTAssertEqual(PageMessage(body: body), .notification(PageNotification(title: "Alice", body: "")))
-        XCTAssertEqual(PageMessage(body: ["kind": "call", "path": "https://evil.com/"]), .call(nil))
     }
 }

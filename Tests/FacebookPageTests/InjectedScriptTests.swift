@@ -276,29 +276,26 @@ final class InjectedScriptTests: XCTestCase {
             """)
     }
 
-    func testCallsAreReportedOnceWithTheirChat() async throws {
+    func testEachRefusedCallIsReportedOnce() async throws {
         let test = try await TestPage()
-        var calls: [ChatThread?] = []
-        test.page.onCall = { calls.append($0) }
-        try await test.show("\(alice), \(bob)")
-
-        try await showCallDialog("Cuộc gọi đến: Audio Call <b>Bob Sample</b>", in: test)
-        try await test.waitUntil { !calls.isEmpty }
+        var calls = 0
+        test.page.onCall = { calls += 1 }
+        try await showCallDialog("Cuộc gọi đến: Audio Call", in: test)
+        try await test.waitUntil { calls == 1 }
         // Facebook keeps changing the page while the dialog is open.
-        try await test.show("\(bob), \(alice)")
+        try await test.show("\(alice), \(bob)")
         try await Task.sleep(for: .milliseconds(400))
-        XCTAssertEqual(calls.map { $0?.id }, ["1002"])
+        XCTAssertEqual(calls, 1)
 
         try await test.run("document.getElementById('call').remove(); 0")
         try await Task.sleep(for: .milliseconds(400))
-        try await showCallDialog("Incoming Video Chat <b>Someone Unlisted</b>", in: test)
-        try await test.waitUntil { calls.count == 2 }
-        XCTAssertNil(calls[1])
+        try await showCallDialog("Incoming Video Chat", in: test)
+        try await test.waitUntil { calls == 2 }
     }
 
     func testALinkToChromeInAMessageIsNotACall() async throws {
         let test = try await TestPage()
-        test.page.onCall = { _ in XCTFail("not a call") }
+        test.page.onCall = { XCTFail("not a call") }
         try await test.run("""
             document.getElementById('conversation').innerHTML = '<a href="https://www.google.com/chrome/">Try Chrome</a>'; 0
             """)
