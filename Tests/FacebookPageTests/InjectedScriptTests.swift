@@ -215,6 +215,7 @@ final class InjectedScriptTests: XCTestCase {
             let test = try await TestPage(address: address)
             try await test.run("show([\(alice)]); 0")
             try await test.run(post, in: PageScripts.world)
+            if isAccepted { try await test.waitUntil { !test.notifications.isEmpty && !test.rows.isEmpty } }
             try await Task.sleep(for: .milliseconds(600))
             XCTAssertEqual(test.notifications.count, isAccepted ? 1 : 0, address)
             XCTAssertEqual(test.rows.count, isAccepted ? 1 : 0, address)
@@ -260,7 +261,7 @@ final class InjectedScriptTests: XCTestCase {
         ] {
             let test = try await TestPage(address: "https://www.facebook.com" + path)
             try await test.run("show([\(alice)]); 0")
-            try await Task.sleep(for: .milliseconds(400))
+            if isReported { try await test.waitUntil { test.reports > 0 } } else { try await Task.sleep(for: .milliseconds(400)) }
             XCTAssertEqual(test.reports > 0, isReported, path)
         }
     }
@@ -306,7 +307,8 @@ final class InjectedScriptTests: XCTestCase {
         XCTAssertEqual(calls, 1)
 
         try await test.run("document.getElementById('call').remove(); 0")
-        try await Task.sleep(for: .milliseconds(400))
+        // The script looks for the dialog whenever it reports the chats.
+        try await test.show(alice)
         try await showCallDialog(
             "Tải Chrome để gọi", install: "<a target='_blank' href='https://www.google.com/chrome/'>Cài đặt Chrome</a>", in: test)
         try await test.waitUntil { calls == 2 }

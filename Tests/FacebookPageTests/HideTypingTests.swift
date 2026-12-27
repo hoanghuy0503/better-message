@@ -8,8 +8,7 @@ final class HideTypingTests: XCTestCase {
     private func typingSeen(in test: TestPage, file: StaticString = #filePath, line: UInt = #line) async throws -> [String] {
         for path in ["/messages/t/1001/", "/messages/e2ee/t/1002/"] {
             try await test.run("openChat('\(path)'); document.execCommand('insertText', false, 'Hello'); 0")
-            // The invented editor is ready to send after 20 milliseconds.
-            try await Task.sleep(for: .milliseconds(100))
+            try await test.waitUntilReadyToSend()
             try await test.run("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); 0")
         }
         let sent = try await test.run("sent") as? [String]

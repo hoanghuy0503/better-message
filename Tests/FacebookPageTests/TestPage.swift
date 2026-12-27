@@ -78,8 +78,13 @@ final class TestPage: NSObject, WKNavigationDelegate {
 
     /// Shows these chats and waits until the app has been told about them.
     func show(_ chats: String) async throws {
-        rows = []
-        try await run("show([\(chats)]); 0")
+        await withCheckedContinuation { continuation in
+            page.webView.evaluateJavaScript("show([\(chats)]); 0", in: nil, in: .page) { _ in
+                // Whatever the page reported before the change has arrived before this answer.
+                self.rows = []
+                continuation.resume()
+            }
+        }
         try await waitUntil { !self.rows.isEmpty }
     }
 
@@ -99,6 +104,12 @@ final class TestPage: NSObject, WKNavigationDelegate {
         }
     }
 
+    /// The invented editor takes Enter only a moment after the text, like Facebook's.
+    func waitUntilReadyToSend() async throws {
+        try await waitUntil { await (try? self.run("document.querySelector('[aria-label=\"Press Enter to send\"]') !== null")) as? Bool == true }
+    }
+
+    /// Tests also have to pass on slow computers. A fixed time is only good for things that must not happen.
     func waitUntil(
         timeout: Duration = .seconds(20), file: StaticString = #filePath, line: UInt = #line,
         _ condition: @MainActor () async -> Bool

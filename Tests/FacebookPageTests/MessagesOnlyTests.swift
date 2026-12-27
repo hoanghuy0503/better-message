@@ -171,6 +171,7 @@ final class MessagesOnlyTests: XCTestCase {
     func testMovingToTheFeedWithoutAReloadIsNoticed() async throws {
         let test = try await TestPage(address: messages + "t/1001/")
         try await go(to: "/", in: test)
+        try await test.waitUntil { !test.loads.isEmpty }
         XCTAssertEqual(test.loads, [messages])
         let isListVisible = try await isVisible("#side", in: test)
         XCTAssertFalse(isListVisible)
@@ -192,17 +193,18 @@ final class MessagesOnlyTests: XCTestCase {
 
     func testFacebookWinsIfItInsistsOnTheFeed() async throws {
         let test = try await TestPage()
-        for _ in 1...6 {
+        for loads in [1, 2, 3, 3, 3, 3] {
             try await go(to: "/", in: test)
+            try await test.waitUntil { test.loads.count >= loads }
             try await go(to: "/messages/", in: test)
         }
         XCTAssertEqual(test.loads, [messages, messages, messages])
 
         // Nothing replaces the page now, so it has to become visible again.
         try await go(to: "/", in: test)
-        let isListVisible = try await isVisible("#side", in: test)
-        XCTAssertFalse(isListVisible)
-        try await test.waitUntil(timeout: .seconds(8)) { await (try? self.isVisible("#side", in: test)) == true }
+        for isListVisible in [false, true] {
+            try await test.waitUntil { await (try? self.isVisible("#side", in: test)) == isListVisible }
+        }
     }
 
     // MARK: Links
@@ -211,9 +213,12 @@ final class MessagesOnlyTests: XCTestCase {
     private func click(_ attributes: String, in test: TestPage, _ modifiers: NSEvent.ModifierFlags = []) async throws -> Int {
         try await test.run("""
             window.clicks = 0;
+            window.isMouseUp = false;
+            addEventListener('mouseup', () => { isMouseUp = true }, { capture: true, once: true });
             document.getElementById('conversation').innerHTML = `<a id="link" \(attributes)><span id="inner">A link in a chat</span></a>`; 0
             """)
         try await test.click("#inner", modifiers)
+        try await test.waitUntil { await (try? test.run("isMouseUp")) as? Bool == true }
         try await Task.sleep(for: .milliseconds(300))
         return try await test.run("window.clicks") as! Int
     }
@@ -229,6 +234,7 @@ final class MessagesOnlyTests: XCTestCase {
         ] {
             test.browser = []
             let clicks = try await click(attributes, in: test)
+            try await test.waitUntil { !test.browser.isEmpty }
             XCTAssertEqual(test.browser, [target], attributes)
             XCTAssertEqual(clicks, 0, attributes)
         }
@@ -270,6 +276,7 @@ final class MessagesOnlyTests: XCTestCase {
         }
         let test = try await TestPage()
         _ = try await click("href='https://example.com/a'", in: test, .command)
+        try await test.waitUntil { !test.browser.isEmpty }
         XCTAssertEqual(test.browser, ["https://example.com/a"], "with the Command key")
     }
 

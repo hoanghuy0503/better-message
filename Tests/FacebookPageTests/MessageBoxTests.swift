@@ -86,12 +86,12 @@ final class MessageBoxTests: XCTestCase {
 
     func testABoxThatStillBelongsToThePreviousChatIsNotUsed() async throws {
         let test = try await open(alice)
-        try await open(bob, "{ delay: 300 }", in: test)
+        try await open(bob, "{ delay: 60000 }", in: test)
         var problem = await send("for Bob", to: bob, in: test)
         XCTAssertEqual(problem, .noMessageBox)
         let typed = try await typed(test)
         XCTAssertEqual(typed, 0)
-        try await test.waitUntil { await (try? test.run("document.querySelector('[role=textbox]').__reactFiber$invented.return.key")) as? String == "1002" }
+        try await test.run("showChat(); 0")
         problem = await send("for Bob", to: bob, in: test)
         XCTAssertNil(problem)
         let sent = try await sent(test)
@@ -132,7 +132,7 @@ final class MessageBoxTests: XCTestCase {
         XCTAssertEqual([state, result], ["ready", "refused"])
         // By now the user has written something else in Facebook's box.
         try await test.run("document.execCommand('insertText', false, 'something else'); 0")
-        try await Task.sleep(for: .milliseconds(50))
+        try await test.waitUntilReadyToSend()
         pressEnter(in: test)
         try await Task.sleep(for: .milliseconds(300))
         var sent = try await sent(test)
@@ -220,8 +220,7 @@ final class MessageBoxTests: XCTestCase {
         let test = try await open(alice)
         try await test.run("refusesMessages = true; 0")
         let sending = Task { await send("hello", to: alice, in: test) }
-        try await test.waitUntil { await (try? self.box(test)) == "hello" }
-        try await Task.sleep(for: .milliseconds(100))
+        try await test.waitUntil { test.page.messageBox.enter != nil }
         try await test.load(address: "https://www.facebook.com\(alice)")
         let problem = await sending.value
         XCTAssertEqual(problem, .unknown)

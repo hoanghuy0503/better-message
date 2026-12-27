@@ -365,7 +365,7 @@ final class ComposerTests: XCTestCase {
               '<div role="dialog" id="question" style="position: fixed; top: 100px"><input></div>'); 0
             """)
         try await app.click("#question input")
-        try await Task.sleep(for: .milliseconds(200))
+        try await app.test.waitUntil { await (try? app.test.run("document.activeElement.matches('#question input')")) as? Bool == true }
         app.type("a")
         XCTAssertEqual(app.text, "", "the dialog has the keyboard")
         try await app.test.run("document.getElementById('question').remove(); 0")

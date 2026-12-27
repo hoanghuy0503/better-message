@@ -194,10 +194,11 @@
     }
   }
 
-  // The address changes at once, and the chat after a delay.
+  // The address changes at once, and the chat after a delay, or when a test calls "showChat".
+  let showChat;
   function openChat(path, { text = '', delay = 0, hasBox = true, hasNotesOnElements = true } = {}) {
     history.pushState(null, '', path);
-    const show = () => {
+    const show = showChat = () => {
       const editor = new Editor(path.split('/').at(-2), text);
       const conversation = document.getElementById('conversation');
       conversation.replaceChildren(...hasBox ? [editor.area] : []);

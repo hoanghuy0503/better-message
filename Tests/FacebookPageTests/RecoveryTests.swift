@@ -39,8 +39,9 @@ final class RecoveryTests: XCTestCase {
 
     func testAPageThatKeepsCrashingIsLeftAloneUntilTheUserTriesAgain() async throws {
         let test = try await makePage()
-        for _ in 1...5 {
+        for loads in [1, 2, 3, 3, 3] {
             test.page.webViewWebContentProcessDidTerminate(test.page.webView)
+            try await test.waitUntil { test.loads.count >= loads }
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertEqual(test.loads, [chat, chat, chat])
