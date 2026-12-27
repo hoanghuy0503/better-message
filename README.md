@@ -98,9 +98,8 @@ been built and tested with Xcode 27 on macOS 27.
   phone, then restore in Better Message.
 - Voice and video calls do not work in the app. Facebook offers them only to browsers that it knows by name, and
   the app does not pretend to be one. Use **Call in Browser**; you need to be logged in to Facebook there.
-- When someone calls you, Facebook shows a dialog in the app that recommends Chrome. The app then offers to open
-  your browser, but it cannot tell who is calling. This has not been confirmed with a real call yet, so do not
-  rely on it: keep your phone nearby.
+- Do not rely on the app for incoming calls. In a first test with a real call it showed nothing, so keep your
+  phone nearby.
 - The same message sent twice in a row to a chat you have not read, such as 👍 and then 👍 again, produces
   one notification.
 - Passkeys and security keys will probably not work for login, because macOS reserves them for browsers
