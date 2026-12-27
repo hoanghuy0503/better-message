@@ -77,6 +77,17 @@ final class ComposerTests: XCTestCase {
         XCTAssertEqual(app.text, "tiế")
     }
 
+    func testAnUnfinishedWordSurvivesAProblem() async throws {
+        let app = try await TestApp(chat: alice)
+        try await app.test.run("refusesMessages = true; 0")
+        app.type("one")
+        app.press("\r")
+        app.type("two ")
+        app.compose("tiế")
+        try await app.waitForHint("did not take the text")
+        XCTAssertEqual(app.text, "one\ntwo tiế")
+    }
+
     func testAnEmptyMessageIsNotSent() async throws {
         let app = try await TestApp(chat: alice)
         app.press("\r")

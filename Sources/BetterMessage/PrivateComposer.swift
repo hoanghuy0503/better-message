@@ -111,6 +111,7 @@ final class PrivateComposer: NSView, NSTextViewDelegate {
         Task {
             while let message = drafts.nextMessage {
                 let problem = await page.send(message)
+                saveDraft()
                 drafts.finish(message, isSent: problem == nil)
                 if let problem { report(problem, with: message) }
             }
