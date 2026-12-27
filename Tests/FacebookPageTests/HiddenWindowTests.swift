@@ -103,4 +103,14 @@ final class HiddenWindowTests: XCTestCase {
         defer { for _ in 1...500 { isOver.signal() } }
         try await test.waitUntil { priority() >= 31 }
     }
+
+    /// A page that macOS has put to sleep stays at the lowest priority. That takes half a minute and only happens to
+    /// apps opened by macOS, so this looks at WebKit's switch.
+    func testMacOSMayNotPutThePageToSleep() async throws {
+        let preferences = try await TestPage().page.webView.configuration.preferences
+        guard preferences.responds(to: NSSelectorFromString("_appNapEnabled")) else {
+            return XCTFail("WebKit has no such switch any more, so pages sleep again")
+        }
+        XCTAssertEqual(preferences.value(forKey: "appNapEnabled") as? Bool, false)
+    }
 }

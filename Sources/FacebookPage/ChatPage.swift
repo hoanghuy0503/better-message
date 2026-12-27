@@ -106,6 +106,12 @@ public final class ChatPage: NSObject {
         // Required for messages to arrive while the window is closed. With the default policy,
         // WebKit freezes the page a few seconds after its window goes away.
         configuration.preferences.inactiveSchedulingPolicy = .none
+        // Still, macOS puts the page to sleep about half a minute after its window is closed or covered (App Nap).
+        // Then `raisePriority` cannot help it, and messages come seconds late on a busy computer. WebKit has a switch
+        // for this, but not a public one, so a future version may not have it.
+        if configuration.preferences.responds(to: NSSelectorFromString("_setAppNapEnabled:")) {
+            configuration.preferences.setValue(false, forKey: "appNapEnabled")
+        }
         // Pages may open windows, and so the browser, only in response to a click.
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
 

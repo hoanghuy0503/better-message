@@ -115,7 +115,7 @@ been built and tested with Xcode 27 on macOS 27.
 - The app never acts for you, with one exception: if the [private field](#hide-typing-indicator) appears and you
   press Enter in it, the app sends that message through Facebook's own box. Until then the text stays in memory
   and is never written to disk.
-- The app uses no unofficial API and does not pose as another browser.
+- The app uses no unofficial Facebook API and does not pose as another browser.
 
 ## Limitations
 
