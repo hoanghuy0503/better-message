@@ -167,7 +167,6 @@ public final class ChatPage: NSObject {
         }
     }
 
-
     /// Opens an address the user chose: messages here, anything else in the browser.
     private func follow(_ url: URL) {
         switch URLPolicy.destination(of: url, isLink: true) {

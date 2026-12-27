@@ -5,8 +5,9 @@ A small macOS app that shows Facebook's messages page in its own window, without
 > **Unofficial.** Better Message is an independent project. It is not affiliated with, endorsed by or
 > supported by Meta. Facebook can change its site or its rules at any time. Use it at your own risk.
 
-**Status: early development, no release yet.** Everything under "What it does" exists. Downloads, launch at
-login, handing calls to your browser and the private composer are still to come.
+**Status: early development, no release yet.** Everything under "What it does" exists. Files, opening at login,
+recovery from problems and the handover of calls are new and not yet confirmed with a real account. A private
+composer that hides when you are typing is still to come.
 
 ## What it does
 
@@ -16,6 +17,13 @@ login, handing calls to your browser and the private composer are still to come.
   the window only hides it: click the Dock icon to get it back, and press Cmd+Q to quit.
 - Shows the number of unread chats on the Dock icon.
 - Opens links in your default browser. That includes profiles, posts and other Facebook pages.
+- Sends files and pictures that you choose, paste or drop, and saves files from chats to your Downloads folder.
+- Hands calls to your browser. **Call in Browser** (⇧⌘C) opens the current chat in Chrome, or in your default
+  browser if Chrome is not installed, and you start the call there.
+- Recovers by itself after a crash or a lost connection, and tells you while messages cannot arrive.
+- Opens when you log in, if you turn on **Better Message → Open at Login**. Its window stays closed.
+- Remembers its window and zoom (⌘+ and ⌘−), and reloads with ⌘R.
+- Speaks English and Vietnamese, and works with Facebook in both languages.
 
 **To log out or switch accounts**, turn on **View → Show Facebook's Top Bar**. The account menu is there.
 
@@ -63,6 +71,9 @@ been built and tested with Xcode 27 on macOS 27.
   never leaves the web page; the app only gets a scrambled fingerprint that tells it something changed.
 - macOS keeps notifications in Notification Center until you clear them. Turn on
   **Better Message → Hide Message Previews** to show only the sender's name.
+- macOS lets the app read only the files that you choose, paste or drop, and save only to your Downloads folder.
+  It saves files only from Facebook's page and servers, and macOS checks them when you open them, as with any
+  download.
 - Links open at their real address. The app skips the Facebook page that normally sits in between, which
   records the click and also warns about some harmful sites.
 - There is no telemetry and no update check. All network traffic comes from Facebook's page, and
@@ -85,7 +96,11 @@ been built and tested with Xcode 27 on macOS 27.
   from your phone. If **Restore now** answers "Something isn't working", your account may not have a PIN yet.
   [Create one](https://www.facebook.com/help/messenger-app/479091330683112) in the Messenger app on your
   phone, then restore in Better Message.
-- Voice and video calls do not work in the app yet. Use Facebook in your browser for them.
+- Voice and video calls do not work in the app. Facebook offers them only to browsers that it knows by name, and
+  the app does not pretend to be one. Use **Call in Browser**; you need to be logged in to Facebook there.
+- When someone calls you, Facebook shows a dialog in the app that recommends Chrome. The app then offers to open
+  your browser, but it cannot tell who is calling. This has not been confirmed with a real call yet, so do not
+  rely on it: keep your phone nearby.
 - The same message sent twice in a row to a chat you have not read, such as 👍 and then 👍 again, produces
   one notification.
 - Passkeys and security keys will probably not work for login, because macOS reserves them for browsers
