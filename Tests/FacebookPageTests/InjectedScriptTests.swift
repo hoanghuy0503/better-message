@@ -183,17 +183,19 @@ final class InjectedScriptTests: XCTestCase {
             { id: 1002, name: 'Nguyễn Văn Mẫu', text: 'Bạn: bí mật <img alt="🎂">', time: '2 giờ' },
             { id: 1003, name: 'Bob Sample', text: 'call this phone', time: '2h' }
             """)
+        try await test.run("openChat('/messages/t/1003/', { text: 'my draft' }); 0")
         try await showCallDialog(
             "Couldn't call Carol Demo",
             install: "<a href='https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com%2Fchrome%2F'>Install Chrome</a>", in: test)
         let file = URL(filePath: #filePath).appending(path: "../../../Tools/describe-page.js").standardized
         let report = try await test.run(String(contentsOf: file, encoding: .utf8)) as? String ?? ""
-        for word in ["Alice", "Example", "secret", "1234", "Nguyễn", "Mẫu", "mật", "1001", "1002", "phone", "Carol", "Demo"] {
+        for word in ["Alice", "Example", "secret", "1234", "Nguyễn", "Mẫu", "mật", "1001", "1002", "phone", "draft", "Carol", "Demo"] {
             XCTAssertFalse(report.contains(word), word)
         }
         XCTAssertFalse(report.unicodeScalars.contains { $0.properties.isEmojiPresentation || $0 == "❤" || $0 == "€" })
         for detail in [
-            "chat links: 3", "Couldn't call □ □", "Not Now", "Install Chrome", "to=google", "top bar: hidden, room for it: 0px", "page: 1200x800, conversation: from 0 to 800",
+            "chat links: 3", "Couldn't call □ □", "Not Now", "Install Chrome", "to=google",
+            "top bar: hidden, room for it: 0px", "message boxes: 1", "page: 1200x800, conversation: from 0 to 800",
             "aria-label=\"Muted\"", "text \"□ # ◇ ◇\" weight=600", "text \"Bạn: □ □\" weight=400", "alt=\"◇\"",
         ] {
             XCTAssertTrue(report.contains(detail), "\(detail) missing from:\n\(report)")

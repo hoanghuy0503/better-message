@@ -51,6 +51,7 @@
   const report = [
     `chat links: ${links.length}, language: ${root.lang}`,
     `top bar: ${bars.join(' ') || 'none'}, room for it: ${getComputedStyle(root).getPropertyValue('--header-height')}`,
+    `message boxes: ${document.querySelectorAll('[role="textbox"][contenteditable="true"]').length}`,
     `window: ${innerWidth}x${innerHeight}, page: ${root.clientWidth}x${root.scrollHeight}, `
       + `conversation: from ${Math.round(main?.top)} to ${Math.round(main?.bottom)}`,
     ...links.slice(0, 8).flatMap((link, index) =>
