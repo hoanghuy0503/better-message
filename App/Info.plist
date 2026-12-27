@@ -8,6 +8,8 @@
 	<string>Better Message</string>
 	<key>CFBundleExecutable</key>
 	<string>BetterMessage</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.better-message</string>
 	<key>CFBundleInfoDictionaryVersion</key>

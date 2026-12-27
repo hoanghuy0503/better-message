@@ -27,7 +27,7 @@ build_app() {
   rm -rf "$APP"
   mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
   cp App/Info.plist "$APP/Contents/"
-  cp -R App/*.lproj "$APP/Contents/Resources/"
+  cp -R App/AppIcon.icns App/*.lproj "$APP/Contents/Resources/"
   cp "$binaries/$EXECUTABLE" "$APP/Contents/MacOS/"
   # Debug symbols contain the path of this folder, and with it your user name.
   strip -S -x "$APP/Contents/MacOS/$EXECUTABLE"
