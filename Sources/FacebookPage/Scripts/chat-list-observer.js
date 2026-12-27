@@ -199,6 +199,16 @@ new MutationObserver(scheduleReport).observe(document, {
   attributes: true, attributeFilter: ['class', 'href', 'aria-label', 'alt'],
 });
 
+// The same message sent again changes nothing on the page, only the exact time behind its label. While nobody sees the
+// page, its timers wait for the next whole second. An interval close to a second would often miss it and take two.
+let lastTimes = '';
+setInterval(() => {
+  if (!PAGE.chatListPath.test(location.pathname)) return;
+  const times = exactTimes().join();
+  if (times !== lastTimes) report();
+  lastTimes = times;
+}, 700);
+
 // New messages appear at the top of the list. Further down, they would go unnoticed.
 function showNewestChats() {
   const { area } = readChatList();

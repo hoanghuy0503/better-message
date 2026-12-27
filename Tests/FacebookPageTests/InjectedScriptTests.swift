@@ -112,6 +112,19 @@ final class InjectedScriptTests: XCTestCase {
         XCTAssertEqual(test.rows.map { $0.sentAt?.timeIntervalSince1970 }, [1_766_900_000.123, nil, 1_766_890_000.456])
     }
 
+    func testNoticesWhenTheSameMessageIsSentAgain() async throws {
+        let test = try await TestPage()
+        try await test.show("{ id: 1001, name: 'Alice Example', text: 'ok', time: 'now', unread: true, sentAt: 1766900000000 }")
+        var expected = test.rows
+        try await test.run("sendAgain(1001, 1766900005000); 0")
+        try await test.waitUntil { test.rows != expected }
+        expected[0].sentAt? += 5
+        XCTAssertEqual(test.rows, expected)
+        let reports = test.reports
+        try await Task.sleep(for: .seconds(2.5))
+        XCTAssertEqual(test.reports, reports, "nothing has changed since")
+    }
+
     /// The exact times are an extra. Facebook must not notice either if they cannot be read any more.
     func testDoesWithoutExactTimesIfThePageKeepsThemDifferently() async throws {
         for change in ["delete page.__reactContainer$invented", "page.__reactContainer$invented = { get stateNode() { throw new Error('changed'); } }"] {

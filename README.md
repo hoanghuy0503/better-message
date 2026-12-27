@@ -136,8 +136,9 @@ been built and tested with Xcode 27 on macOS 27.
   the app does not pretend to be one. Use **Call in Browser**; you need to be logged in to Facebook there.
 - The app cannot tell you that someone is calling. In tests with real calls, Facebook's page showed nothing
   while it rang. The app only announces the missed call afterwards, so keep your phone nearby.
-- The same message sent twice in a row to a chat you have not read, such as 👍 and then 👍 again, produces
-  one notification.
+- When someone sends the same message again before you have read the first one, such as 👍 and then 👍 again, the
+  notification takes about four seconds. Only a time has changed on the page then, and the app first makes sure that
+  no other text follows. Two within a second count as one.
 - Passkeys and security keys will probably not work for login, because macOS reserves them for browsers
   and for a website's own apps. Use your password and a code.
 

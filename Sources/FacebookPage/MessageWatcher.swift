@@ -13,6 +13,7 @@ public final class MessageWatcher {
     private let isWatching: () -> Bool
     private let onAlert: (MessageAlert) -> Void
     private let onUnreadCount: (Int) -> Void
+    private var nextLook: Task<Void, Never>?
 
     /// - Parameter isWatching: whether the user is looking at the window right now.
     public init(
@@ -26,22 +27,34 @@ public final class MessageWatcher {
 
         page.onDocumentStart = { [weak self] in
             guard let self else { return }
+            nextLook?.cancel()
             engine.pageDidStartLoading()
             unread.pageDidStartLoading(isMessagesPage: self.page.isOnMessages)
         }
         page.onChatList = { [weak self] rows, isAtTop in
             guard let self else { return }
             unread.receive(rows, isAtTop: isAtTop, now: .now)
-            engine.receive(rows, attention: attention, now: .now).forEach(self.onAlert)
+            look(at: rows)
         }
         page.onPageNotification = { [weak self] notification in self?.receive(notification) }
     }
 
     private var attention: Attention { Attention(openThread: page.openThread, isWatching: isWatching()) }
 
+    private func look(at rows: [ChatRow]) {
+        nextLook?.cancel()
+        engine.receive(rows, attention: attention, now: .now).forEach(onAlert)
+        guard let date = engine.nextLookAt else { return }
+        nextLook = Task { [weak self] in
+            // Slightly later, because timers and dates use different clocks.
+            try? await Task.sleep(for: .seconds(date.timeIntervalSinceNow + 0.1))
+            if !Task.isCancelled { self?.look(at: rows) }
+        }
+    }
+
     private func receive(_ notification: PageNotification) {
         engine.receive(notification, now: .now)
-        // Slightly longer than the hold itself, because timers and dates use different clocks.
+        // Slightly later here too.
         DispatchQueue.main.asyncAfter(deadline: .now() + NotificationEngine.holdTime + 0.1) { [weak self] in
             guard let self else { return }
             engine.releaseHeldNotifications(attention: attention, now: .now).forEach(onAlert)

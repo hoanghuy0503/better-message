@@ -236,6 +236,12 @@
     noteTimes();
   }
 
+  // Someone sends the same message again. The page looks as before.
+  function sendAgain(id, sentAt) {
+    shown.find(({ chat }) => chat.id === id).chat.sentAt = sentAt;
+    noteTimes();
+  }
+
   // The part that makes the time label is given the exact time. Others know dates that mean something else.
   function noteTimes() {
     notes.list = sideBySide(shown.map(({ chat, row }) => {

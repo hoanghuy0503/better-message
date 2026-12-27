@@ -96,6 +96,13 @@ public struct NotificationEngine: Sendable {
     static let lateReportTime: TimeInterval = 240
     /// New text and its bold style can arrive in separate updates this far apart.
     static let splitUpdateTime: TimeInterval = 10
+    /// The same text sent again changes nothing but the exact time. In encrypted chats, the time of a new message can
+    /// also arrive before its text. So the old text has to stay this long before it counts as sent again.
+    static let repeatTime: TimeInterval = 3
+    /// The same for a message that was sent longer ago than this. After sleep, many arrive at once.
+    static let lateRepeatTime: TimeInterval = 15
+    /// A smaller step in time is a correction, not another message.
+    static let smallestRepeatGap: TimeInterval = 1
     private static let maxJudgedKeys = 20
 
     private struct Chat {
@@ -106,6 +113,12 @@ public struct NotificationEngine: Sendable {
         var changedAt: Date?
         /// Texts already judged since the chat was last read.
         var judgedKeys: [String] = []
+        /// When the last message was sent.
+        var sentAt: Date?
+        /// When each message that repeats the same text starts to count.
+        var repeatsDueAt: [Date] = []
+        /// Set when a message was judged while the page still had the time of the one before.
+        var judgedEarlyAt: Date?
     }
 
     private struct ListReport {
@@ -122,6 +135,8 @@ public struct NotificationEngine: Sendable {
     private var order: [ChatThread] = []
     private var lastLookAt: Date?
     private var settledAt: Date?
+    /// When `receive` needs the same rows again, because the page reports nothing while its list stays the same.
+    public private(set) var nextLookAt: Date?
 
     private var listReports: [ListReport] = []
     private var held: [TimedNotification] = []
@@ -139,6 +154,7 @@ public struct NotificationEngine: Sendable {
     public mutating func receive(
         _ rows: [ChatRow], attention: Attention, now: Date
     ) -> [MessageAlert] {
+        nextLookAt = nil
         guard !rows.isEmpty else { return [] }
         forgetOldReports(now: now)
 
@@ -169,6 +185,31 @@ public struct NotificationEngine: Sendable {
             }
             let hasNewText = chat.changedAt.map { now.timeIntervalSince($0) < Self.splitUpdateTime } ?? false
             let overtook = overtakers.contains(row.thread)
+            // Without new text (a chat seen for the first time, or the same words again) a row has to look recent.
+            // Scrolling and list filters also reveal old unread chats.
+            let looksRecent = row.ageInMinutes.map { $0 <= recentLimit } ?? overtook
+
+            // The exact time tells whether the same words were sent again.
+            let gap = chat.sentAt.flatMap { row.sentAt?.timeIntervalSince($0) } ?? 0
+            let isLater = textChanged ? gap > 0 : gap >= Self.smallestRepeatGap
+            // It may have arrived in an earlier look, and seemed to belong to a repeat of the last text.
+            let hasNewTime = isLater || !chat.repeatsDueAt.isEmpty
+            let hasOldTime = chat.sentAt != nil && row.sentAt != nil && !hasNewTime
+            if isLater || chat.sentAt == nil || (textChanged && row.sentAt == nil) { chat.sentAt = row.sentAt }
+            if textChanged {
+                if hasNewTime { chat.judgedKeys.removeAll { $0 == row.textKey } }
+                chat.repeatsDueAt = []
+            } else if isLater, let sentAt = row.sentAt {
+                let wasExpected = chat.judgedEarlyAt.map { now.timeIntervalSince($0) < Self.splitUpdateTime } ?? false
+                chat.judgedEarlyAt = nil
+                // For some time after a page load, and in a row that returns, the last message can be old.
+                let isCredible = !isSettling
+                    && (looksRecent || (wasListed.contains(row.thread) && now >= settledAt + Self.rewordingTime))
+                if isCredible, !wasExpected {
+                    let isLate = now.timeIntervalSince(sentAt) > Self.lateRepeatTime
+                    chat.repeatsDueAt.append(now + (isLate ? Self.lateRepeatTime : Self.repeatTime))
+                }
+            }
 
             // An old message with new words looks as old as before. One that arrives late, such as after a lost
             // connection, is younger than the last one or moves its chat up.
@@ -177,7 +218,8 @@ public struct NotificationEngine: Sendable {
 
             // The page may treat the open chat as read even though nobody is looking at it.
             // An empty name means the page believes it is being looked at.
-            let isUnwatchedNews = isOpen && !isWatched && hasNewText && !row.isOwnMessage && !row.name.isEmpty
+            let isUnwatchedNews = isOpen && !isWatched && (hasNewText || !chat.repeatsDueAt.isEmpty)
+                && !row.isOwnMessage && !row.name.isEmpty
             let countsAsUnread = row.isUnread || isUnwatchedNews
 
             // Once a chat has been read or answered, the same words count as a new message again.
@@ -188,12 +230,15 @@ public struct NotificationEngine: Sendable {
             chat.textKey = row.textKey
             chat.ageInMinutes = row.ageInMinutes
 
-            var isNew = false
-            if countsAsUnread, !isFirstLook, !chat.judgedKeys.contains(row.textKey) {
-                // Without new text (a chat seen for the first time, or the same words again) the
-                // row has to look recent. Scrolling and list filters also reveal old unread chats.
-                let looksRecent = row.ageInMinutes.map { $0 <= recentLimit } ?? overtook
-                isNew = isSettling ? hasNewText && overtook : (hasNewText && !isReworded) || looksRecent
+            var newMessages = 0
+            if !countsAsUnread || isWatched { chat.repeatsDueAt = [] }
+            if !chat.repeatsDueAt.isEmpty {
+                newMessages = chat.repeatsDueAt.count { $0 <= now }
+                chat.repeatsDueAt.removeAll { $0 <= now }
+            } else if countsAsUnread, !isFirstLook, !chat.judgedKeys.contains(row.textKey),
+                      isSettling ? hasNewText && overtook : (hasNewText && !isReworded) || looksRecent {
+                newMessages = 1
+                chat.judgedEarlyAt = hasOldTime ? now : nil
             }
 
             if isWatched {
@@ -207,14 +252,15 @@ public struct NotificationEngine: Sendable {
             }
             chats[row.thread] = chat
 
-            guard isNew, !row.isOwnMessage, !claimPageTwin(of: row, now: now) else { continue }
-            if !row.isMuted && !isWatched {
+            guard !row.isOwnMessage else { continue }
+            for _ in 0..<newMessages where !claimPageTwin(of: row, now: now) && !row.isMuted && !isWatched {
                 alerts.append(MessageAlert(sender: row.name, text: row.preview, thread: row.thread))
             }
         }
 
         order = rows.map(\.thread)
         lastLookAt = now
+        nextLookAt = order.compactMap { chats[$0]?.repeatsDueAt.min() }.min()
         return alerts
     }
 

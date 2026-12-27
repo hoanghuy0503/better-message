@@ -1,6 +1,6 @@
 import AppKit
 @testable import BetterMessage
-import BetterMessageCore
+@testable import BetterMessageCore
 @testable import FacebookPage
 import XCTest
 
@@ -22,29 +22,72 @@ final class HiddenWindowTests: XCTestCase {
         test.window.orderOut(nil)
 
         // The page receives five messages by itself. Each one moves its chat to the top of the list.
-        // The page also announces the first three, so those are reported twice.
+        // The page also announces the first three, so those are reported twice. In the end, the last one is sent again.
         try await test.run("""
             const chats = [{ id: 1001, name: 'Alice Example', text: 'hi' }, { id: 1002, name: 'Bob Sample', text: 'yo' }];
             const texts = ['message 1', 'message 2', 'message 3', emoji('👍'), emoji('🎉')];
             let count = 0;
             const timer = setInterval(() => {
-              const chat = Object.assign(chats.pop(), { text: texts[count++], time: 'now', unread: true });
+              if (count === texts.length) {
+                clearInterval(timer);
+                sendAgain(chats[0].id, Date.now());
+                return;
+              }
+              const chat = Object.assign(chats.pop(), { text: texts[count++], time: 'now', unread: true, sentAt: Date.now() });
               chats.unshift(chat);
               show(chats);
               if (count <= 3) new Notification(chat.name, { body: chat.text });
-              if (count === texts.length) clearInterval(timer);
             }, 3000); 0
             """)
-        try await test.waitUntil(timeout: .seconds(40)) { alerts.count >= 5 }
-        // Long enough for the second report of the last message.
-        try await Task.sleep(for: .seconds(2))
+        try await test.waitUntil(timeout: .seconds(50)) { alerts.count >= 6 }
+        // Long enough for another report of the last message.
+        try await Task.sleep(for: .seconds(NotificationEngine.repeatTime + 2))
 
         let state = try await test.run("document.visibilityState")
         XCTAssertEqual(state as? String, "hidden")
         XCTAssertEqual(alerts, [
             "Bob Sample: message 1", "Alice Example: message 2", "Bob Sample: message 3", "Alice Example: 👍", "Bob Sample: 🎉",
+            "Bob Sample: 🎉",
         ])
         XCTAssertEqual(badge, [1, 2], "one unread chat, then both")
+        withExtendedLifetime(watcher) {}
+    }
+
+    /// Before the app announces a repeated message, it looks at the same list again. By then, the page may have another.
+    func testTheSecondLookIsNeverAtAnOldList() async throws {
+        let test = try await TestPage()
+        var alerts: [String] = [], reports = 0
+        let watcher = MessageWatcher(
+            page: test.page, isWatching: { false },
+            onAlert: { alerts.append("\($0.sender): \($0.text)") }, onUnreadCount: { _ in }
+        )
+        let receive = test.page.onChatList
+        test.page.onChatList = { reports += 1; receive($0, $1) }
+        func show(sentAt: Date, unread: Bool = true) async throws {
+            reports = 0
+            let state = "unread: \(unread), sentAt: \(Int(sentAt.timeIntervalSince1970 * 1000))"
+            try await test.run("show([{ id: 1001, name: 'Alice Example', text: 'ok', time: 'now', \(state) }]); 0")
+            try await test.waitUntil { reports > 0 }
+        }
+        let wait = Duration.seconds(NotificationEngine.repeatTime + 0.5)
+        try await show(sentAt: .now)
+        try await Task.sleep(for: .seconds(NotificationEngine.settlingTime + 1))
+
+        let second = Date.now
+        try await show(sentAt: second)
+        try await show(sentAt: second, unread: false)
+        try await Task.sleep(for: wait)
+        XCTAssertEqual(alerts, [], "the chat has been read")
+
+        let third = Date.now
+        try await show(sentAt: third)
+        try await test.load(address: "https://www.facebook.com/login/", html: "<p>Log in</p>")
+        try await Task.sleep(for: wait)
+        XCTAssertEqual(alerts, [], "the page has no chat list")
+        try await test.load(address: "https://www.facebook.com/messages/")
+        try await show(sentAt: third)
+        try await test.waitUntil { !alerts.isEmpty }
+        XCTAssertEqual(alerts, ["Alice Example: ok"])
         withExtendedLifetime(watcher) {}
     }
 
