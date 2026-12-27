@@ -6,8 +6,7 @@ A small macOS app that shows Facebook's messages page in its own window, without
 > supported by Meta. Facebook can change its site or its rules at any time. Use it at your own risk.
 
 **Status: early development, no release yet.** Everything under "What it does" works with a real account and
-Facebook in English. Only the way to Active Status has not been checked there yet. With Facebook in Vietnamese,
-the app has only been tested with invented chats.
+Facebook in English. With Facebook in Vietnamese, the app has only been tested with invented chats.
 
 ## What it does
 
