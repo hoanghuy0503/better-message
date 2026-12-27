@@ -139,6 +139,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// This setting seems to have no address of its own, so the app can only say where it is.
+    @objc func explainActiveStatus() {
+        window.show()
+        let alert = NSAlert()
+        alert.messageText = localized("Facebook controls your Active Status")
+        alert.informativeText = [
+            localized("To change it, click ••• above your chats, then Preferences → Active Status."),
+            localized("Facebook and Messenger each have their own setting, so check the apps on your phone as well. While it is off, you cannot see when others are active."),
+        ].joined(separator: "\n\n")
+        alert.beginSheetModal(for: window)
+    }
+
     @objc func sendTestNotification() {
         Task {
             guard await !notifier.sendTest() else { return }

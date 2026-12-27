@@ -6,8 +6,9 @@ A small macOS app that shows Facebook's messages page in its own window, without
 > supported by Meta. Facebook can change its site or its rules at any time. Use it at your own risk.
 
 **Status: early development, no release yet.** Everything under "What it does" works with a real account and
-Facebook in English. With Facebook in Vietnamese it has only been tested with invented chats. A private composer
-that hides when you are typing is still to come.
+Facebook in English, except that the way to Active Status has not been checked there yet. With Facebook in
+Vietnamese it has only been tested with invented chats. A private composer that hides when you are typing is
+still to come.
 
 ## What it does
 
@@ -26,6 +27,9 @@ that hides when you are typing is still to come.
 - Speaks English and Vietnamese, and works with Facebook in both languages.
 
 **To log out or switch accounts**, turn on **View → Show Facebook's Top Bar**. The account menu is there.
+
+**To hide when you are active**, use Facebook's own setting: click ••• above your chats, then **Preferences →
+Active Status**. Facebook and Messenger each have their own, so check the apps on your phone as well.
 
 ## Install
 1. Download the .dmg from Releases and drag Better Message to Applications.

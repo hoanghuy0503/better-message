@@ -1,6 +1,7 @@
 /* App menu */
 "About Better Message" = "Giới thiệu về Better Message";
 "Hide Message Previews" = "Ẩn nội dung tin nhắn trong thông báo";
+"Active Status…" = "Trạng thái hoạt động…";
 "Send Test Notification" = "Gửi thông báo thử";
 "Open at Login" = "Mở khi đăng nhập";
 "Services" = "Dịch vụ";
@@ -37,6 +38,11 @@
 "Minimize" = "Thu nhỏ";
 "Zoom" = "Thu phóng";
 "Bring All to Front" = "Đưa tất cả ra phía trước";
+
+/* Active Status */
+"Facebook controls your Active Status" = "Trạng thái hoạt động do Facebook quản lý";
+"To change it, click ••• above your chats, then Preferences → Active Status." = "Để thay đổi, bấm ••• phía trên danh sách đoạn chat, rồi chọn Tùy chọn → Trạng thái hoạt động.";
+"Facebook and Messenger each have their own setting, so check the apps on your phone as well. While it is off, you cannot see when others are active." = "Facebook và Messenger có cài đặt riêng, vì vậy hãy kiểm tra cả các ứng dụng trên điện thoại. Khi tắt, bạn cũng không thấy được khi nào người khác hoạt động.";
 
 /* Calls */
 "Opens this chat in your browser, where calls work" = "Mở đoạn chat này trong trình duyệt, nơi có thể gọi điện";
