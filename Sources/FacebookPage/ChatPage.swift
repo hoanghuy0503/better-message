@@ -2,6 +2,15 @@ import AppKit
 import BetterMessageCore
 import WebKit
 
+public enum PageProblem {
+    /// Nothing is shown, for example because there is no internet connection. The page keeps trying.
+    case unreachable(any Error)
+    /// Nothing is shown, because the page crashed several times in a row.
+    case crashing
+    /// Loading failed, but the page from before is still there and works.
+    case notReloaded(any Error)
+}
+
 /// The web view showing Facebook's messages page, with the scripts and bridge attached.
 @MainActor
 public final class ChatPage: NSObject {
@@ -15,6 +24,8 @@ public final class ChatPage: NSObject {
     public var onExternalLink: (URL) -> Void = { _ in }
     /// The page asks for files to send. The app lets the user choose them.
     public var onChooseFiles: (_ allowsSeveral: Bool, _ allowsFolders: Bool) async -> [URL]? = { _, _ in nil }
+    /// Called with nil when the page is back.
+    public var onProblem: (PageProblem?) -> Void = { _ in }
     public var onDownload: (DownloadEvent) -> Void {
         get { downloads.onEvent }
         set { downloads.onEvent = newValue }
@@ -33,7 +44,11 @@ public final class ChatPage: NSObject {
     private var addressObservation: NSKeyValueObservation?
     /// The chat below an open photo, or in the list next to a message folder.
     private var lastThread: ChatThread?
-    private var feedRedirects = RedirectLimiter()
+    private var feedRedirects = RetryLimiter()
+    private var crashReloads = RetryLimiter()
+    private var hasDocument = false
+    /// Exists while Facebook cannot be reached.
+    private(set) var connection: ConnectionWatcher?
     /// See `createWebViewWith`.
     private var emptyWindow: WKWebView?
     /// A variable for the sake of the tests, which never use the network.
@@ -80,7 +95,25 @@ public final class ChatPage: NSObject {
 
     /// Loads the page again. The open chat stays open.
     public func reload() {
-        if webView.url == nil { loadLastChat() } else { webView.reload() }
+        if hasDocument { webView.reload(); return }
+        // After a crash or a failed load there is nothing WebKit could reload.
+        if let url = webView.url { webView.load(URLRequest(url: url)) } else { loadLastChat() }
+    }
+
+    private func loadingFailed(_ error: any Error, isDocumentLost: Bool = false) {
+        let error = error as NSError
+        // Not a problem: another address took over, or the answer became a download.
+        let isInterrupted = (error.domain, error.code) == (NSURLErrorDomain, NSURLErrorCancelled)
+            || (error.domain, error.code) == ("WebKitErrorDomain", 102)
+        guard !isInterrupted else { return }
+
+        if isDocumentLost { hasDocument = false }
+        guard !hasDocument else { return onProblem(.notReloaded(error)) }
+        onProblem(.unreachable(error))
+        connection = connection ?? ConnectionWatcher { [weak self] in
+            guard let self, !webView.isLoading else { return }
+            reload()
+        }
     }
 
     private func loadLastChat() {
@@ -89,7 +122,7 @@ public final class ChatPage: NSObject {
 
     private func addressDidChange() {
         // Another account may log in, and does not have the same chats.
-        if let openThread { lastThread = openThread } else if !isOnMessages { lastThread = nil }
+        if let openThread { lastThread = openThread } else if webView.url != nil, !isOnMessages { lastThread = nil }
         call("window.betterMessage?.update()")
     }
 
@@ -128,7 +161,7 @@ public final class ChatPage: NSObject {
         switch message {
         case .chatList(let rows, let isAtTop): onChatList(rows, isAtTop)
         case .notification(let notification): onPageNotification(notification)
-        case .feed: if feedRedirects.allowsRedirect(now: .now) { loadMessages() }
+        case .feed: if feedRedirects.allowsAttempt(now: .now) { loadMessages() }
         case .link(let url): follow(url)
         case .file(let url): URLPolicy.isFacebookFile(url) ? startDownload(url) : follow(url)
         }
@@ -153,7 +186,28 @@ public final class ChatPage: NSObject {
 
 extension ChatPage: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-        if webView === self.webView { onDocumentStart() }
+        guard webView === self.webView else { return }
+        hasDocument = true
+        connection?.stop()
+        connection = nil
+        onProblem(nil)
+        onDocumentStart()
+    }
+
+    public func webView(
+        _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error
+    ) {
+        if webView === self.webView { loadingFailed(error) }
+    }
+
+    public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+        if webView === self.webView { loadingFailed(error, isDocumentLost: true) }
+    }
+
+    public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard webView === self.webView else { return }
+        hasDocument = false
+        crashReloads.allowsAttempt(now: .now) ? reload() : onProblem(.crashing)
     }
 
     public func webView(

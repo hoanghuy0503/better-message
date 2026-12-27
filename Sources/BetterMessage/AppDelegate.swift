@@ -11,8 +11,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         page: page,
         isWatching: { [weak self] in self?.window.isInUse ?? false },
         onAlert: { [weak self] in self?.notifier.show($0) },
-        onUnreadCount: { NSApp.dockTile.badgeLabel = $0 > 0 ? String($0) : nil }
+        onUnreadCount: { [weak self] in self?.unreadCount = $0 }
     )
+    private var unreadCount = 0 { didSet { updateBadge() } }
+    /// Messages cannot arrive right now.
+    private var isOutOfOrder = false { didSet { updateBadge() } }
     private var activity: (any NSObjectProtocol)?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -30,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         page.onExternalLink = { NSWorkspace.shared.open($0) }
         page.onChooseFiles = { [window] in await window.chooseFiles(allowsSeveral: $0, allowsFolders: $1) }
         page.onDownload = { [weak self] in self?.report($0) }
+        page.onProblem = { [weak self] in self?.report($0) }
+        window.problem.onRetry = { [page] in page.reload() }
         window.onClose = { [page] in page.showNewestChats() }
         page.hidesTopBar = !Preferences.showsTopBar
         zoom(to: Preferences.zoom)
@@ -58,6 +63,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .pageNotification(let id): page.clickPageNotification(id: id)
         case nil: break
         }
+    }
+
+    private func updateBadge() {
+        NSApp.dockTile.badgeLabel = isOutOfOrder ? "!" : unreadCount > 0 ? String(unreadCount) : nil
+    }
+
+    private func report(_ problem: PageProblem?) {
+        switch problem {
+        case .notReloaded(let error):
+            window.notice.show(error.localizedDescription, button: localized("Try Again")) { [page] in page.reload() }
+            return
+        case .unreachable(let error):
+            window.problem.show(
+                localized("Facebook cannot be reached"),
+                error.localizedDescription + "\n" + localized("Better Message connects again by itself as soon as it can.")
+            )
+        case .crashing:
+            window.problem.show(
+                localized("The page keeps crashing"), localized("Messages cannot arrive until it works again.")
+            )
+        case nil:
+            window.problem.isHidden = true
+        }
+        isOutOfOrder = problem != nil
     }
 
     private func report(_ event: DownloadEvent) {

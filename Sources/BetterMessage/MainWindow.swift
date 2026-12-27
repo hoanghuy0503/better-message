@@ -6,6 +6,7 @@ final class MainWindow: NSWindow, NSWindowDelegate {
     /// Called when the window has been closed.
     var onClose: () -> Void = {}
     let notice = NoticeBar()
+    let problem = ProblemView()
     private var hidesAfterFullScreen = false
 
     init(content: NSView) {
@@ -14,7 +15,12 @@ final class MainWindow: NSWindow, NSWindowDelegate {
             styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
         )
         title = "Better Message"
-        contentView = content
+        contentView = NSView()
+        for view in [content, problem] {
+            view.frame = contentView!.bounds
+            view.autoresizingMask = [.width, .height]
+            contentView!.addSubview(view)
+        }
         initialFirstResponder = content
         isReleasedWhenClosed = false
         tabbingMode = .disallowed

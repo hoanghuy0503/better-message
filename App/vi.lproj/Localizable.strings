@@ -43,6 +43,13 @@
 "Show in Finder" = "Hiển thị trong Finder";
 "“%@” could not be saved. %@" = "Không thể lưu “%@”. %@";
 
+/* Problems */
+"Try Again" = "Thử lại";
+"Facebook cannot be reached" = "Không thể kết nối tới Facebook";
+"Better Message connects again by itself as soon as it can." = "Better Message sẽ tự kết nối lại ngay khi có thể.";
+"The page keeps crashing" = "Trang liên tục gặp sự cố";
+"Messages cannot arrive until it works again." = "Bạn sẽ không nhận được tin nhắn cho đến khi trang hoạt động trở lại.";
+
 /* Notifications */
 "New message" = "Tin nhắn mới";
 "Notifications are working." = "Thông báo đang hoạt động.";
