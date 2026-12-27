@@ -46,4 +46,25 @@ final class HiddenWindowTests: XCTestCase {
         XCTAssertEqual(badge, [1, 2], "one unread chat, then both")
         withExtendedLifetime(watcher) {}
     }
+
+    /// While other programs use all processors, a page without a visible window would get no time at all.
+    func testABusyComputerDoesNotStopThePage() async throws {
+        let test = try await TestPage()
+        let process = try XCTUnwrap(test.page.webView.value(forKey: "_webProcessIdentifier") as? pid_t)
+        func priority() -> Int32 {
+            var info = proc_taskinfo()
+            let size = Int32(MemoryLayout<proc_taskinfo>.size)
+            return proc_pidinfo(process, PROC_PIDTASKINFO, 0, &info, size) == size ? info.pti_priority : 0
+        }
+        test.window.orderBack(nil)
+        test.window.orderOut(nil)
+        for _ in 1...50 where priority() >= 10 { try await Task.sleep(for: .milliseconds(100)) }
+        try XCTSkipUnless(priority() < 10, "This system does not slow down pages without a visible window")
+
+        // Nothing in the background gets its turn, as if other programs were busy.
+        let isOver = DispatchSemaphore(value: 0)
+        for _ in 1...500 { DispatchQueue.global(qos: .background).async { isOver.wait() } }
+        defer { for _ in 1...500 { isOver.signal() } }
+        try await test.waitUntil { priority() >= 31 }
+    }
 }

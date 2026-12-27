@@ -75,6 +75,7 @@ public final class ChatPage: NSObject {
     private let downloads: Downloads
     let messageBox: MessageBox
     private var addressObservation: NSKeyValueObservation?
+    private var busyWatcher: BusyWatcher?
     /// The chat below an open photo, or in the list next to a message folder.
     private var lastThread: ChatThread?
     /// The chats in the main list, and whether they are unread.
@@ -125,6 +126,7 @@ public final class ChatPage: NSObject {
         addressObservation = webView.observe(\.url) { [weak self] _, _ in
             MainActor.assumeIsolated { self?.addressDidChange() }
         }
+        busyWatcher = BusyWatcher { [weak self] in self?.raisePriority() }
     }
 
     /// The chat in the address bar, if any.
@@ -253,6 +255,14 @@ public final class ChatPage: NSObject {
         case .browser(let url): onExternalLink(url)
         case .nowhere: break
         }
+    }
+
+    /// While the window is closed or covered, macOS runs the page at its lowest priority. That saves energy, but as
+    /// long as other programs use all processors, the page gets no time and messages do not arrive. WebKit raises the
+    /// priority while a script from the app is running, so this one takes ten seconds to do nothing.
+    private func raisePriority() {
+        guard isOnMessages else { return }
+        call("await new Promise((resolve) => setTimeout(resolve, 10_000))")
     }
 
     private func call(_ script: String, _ arguments: [String: Any] = [:]) {
