@@ -6,8 +6,8 @@ A small macOS app that shows Facebook's messages page in its own window, without
 > supported by Meta. Facebook can change its site or its rules at any time. Use it at your own risk.
 
 **Status: early development, no release yet.** Everything under "What it does" works with a real account and
-Facebook in English, except for two things that have not been checked there yet: **Hide Typing Indicator** and
-the way to Active Status. With Facebook in Vietnamese it has only been tested with invented chats.
+Facebook in English. Only the way to Active Status has not been checked there yet. With Facebook in Vietnamese,
+the app has only been tested with invented chats.
 
 ## What it does
 
@@ -46,7 +46,8 @@ other part of Facebook's code is changed, and no traffic is blocked or altered.
   others see you typing again.
 
 **The private field** keeps what you write to itself until you press Enter. Then the app puts the text into Facebook's
-own box and sends it once. Others may see "typing…" for that moment. Shift+Enter starts a new line.
+own box and sends it once. Others may see "typing…" for that moment. Shift+Enter starts a new line. As it has not been
+needed yet, it has only been tested outside of real chats.
 
 - Facebook's own box is still there. If you write in it, others can see that you are typing. The line below the
   private field turns orange to remind you.
@@ -144,6 +145,9 @@ been built and tested with Xcode 27 on macOS 27.
 Please do not post screenshots or copied page content. `Tools/describe-page.js` describes how the page is
 built, with every name, message, link and picture left out. Its first lines explain how to run it. Read the
 result yourself before you share it.
+
+Please report vulnerabilities [privately](SECURITY.md). If you want to change something yourself, start with
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
