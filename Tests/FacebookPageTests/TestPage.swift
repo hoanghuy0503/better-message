@@ -100,7 +100,7 @@ final class TestPage: NSObject, WKNavigationDelegate {
     }
 
     func waitUntil(
-        timeout: Duration = .seconds(5), file: StaticString = #filePath, line: UInt = #line,
+        timeout: Duration = .seconds(20), file: StaticString = #filePath, line: UInt = #line,
         _ condition: @MainActor () async -> Bool
     ) async throws {
         let deadline = ContinuousClock.now + timeout

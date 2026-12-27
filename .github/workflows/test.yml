@@ -1,0 +1,35 @@
+# Builds the app and runs its tests for every change. Neither needs a Facebook account.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest macOS that GitHub offers for Apple Silicon, and macOS 27.
+        system: [macos-15, xcode-27]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test
+        run: ./build.sh test
+
+      - name: Build
+        run: ./build.sh
