@@ -198,7 +198,8 @@ public struct NotificationEngine: Sendable {
                 chat.changedAt = nil
             } else if countsAsUnread, !isReworded {
                 // A reworded message stays open for a moment, in case only its label is late.
-                chat.judgedKeys = Array((chat.judgedKeys + [row.textKey]).suffix(Self.maxJudgedKeys))
+                chat.judgedKeys.removeAll { $0 == row.textKey }
+                chat.judgedKeys = (chat.judgedKeys + [row.textKey]).suffix(Self.maxJudgedKeys)
                 chat.changedAt = nil
             }
             chats[row.thread] = chat

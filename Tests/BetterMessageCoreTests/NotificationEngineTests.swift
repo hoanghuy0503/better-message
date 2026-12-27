@@ -83,6 +83,8 @@ final class NotificationEngineTests: XCTestCase {
         see([row(alice, "one", unread: true)])
         see([row(alice, "two", unread: true)])
         XCTAssertEqual(see([row(alice, "one", unread: true)]), [], "the second message was unsent")
+        for _ in 1...30 { see([row(alice, "one", unread: true)]) }
+        XCTAssertEqual(see([row(alice, "two", unread: true)]), [])
     }
 
     func testSameWordsAgainAfterReadingAreReported() {
