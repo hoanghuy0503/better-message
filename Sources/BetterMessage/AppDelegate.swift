@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         page.onDownload = { [weak self] in self?.report($0) }
         window.onClose = { [page] in page.showNewestChats() }
         page.hidesTopBar = !Preferences.showsTopBar
+        zoom(to: Preferences.zoom)
         if page.webView.url == nil { page.loadMessages() }
         window.show()
         Task {
@@ -103,6 +104,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.show()
         page.loadMessages()
     }
+
+    @objc func reload() { page.reload() }
+    @objc func zoomIn() { zoom(to: largerZoom) }
+    @objc func zoomOut() { zoom(to: Preferences.zoom.smaller) }
+    @objc func resetZoom() { zoom(to: PageZoom()) }
+
+    private var largerZoom: PageZoom? {
+        let screen = window.screen ?? .main
+        return Preferences.zoom.larger(screenWidth: Double(screen?.visibleFrame.width ?? 0))
+    }
+
+    private func zoom(to zoom: PageZoom?) {
+        guard let zoom else { return }
+        Preferences.zoom = zoom
+        page.webView.pageZoom = zoom.level
+        window.setMinWidth(zoom.minWindowWidth)
+    }
 }
 
 extension AppDelegate: NSMenuItemValidation {
@@ -111,6 +129,9 @@ extension AppDelegate: NSMenuItemValidation {
         case #selector(toggleMessagePreviews): item.state = Preferences.hidesMessagePreviews ? .on : .off
         case #selector(toggleTopBar): item.state = Preferences.showsTopBar ? .on : .off
         case #selector(toggleWebInspector): item.state = page.webView.isInspectable ? .on : .off
+        case #selector(zoomIn): return largerZoom != nil
+        case #selector(zoomOut): return Preferences.zoom.smaller != nil
+        case #selector(resetZoom): return Preferences.zoom != PageZoom()
         default: break
         }
         return true

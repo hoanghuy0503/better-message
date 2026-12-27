@@ -95,6 +95,29 @@ final class MessagesOnlyTests: XCTestCase {
         XCTAssertEqual(layout[0], 0, "top of the chat")
     }
 
+    func testReloadingKeepsTheChatButNotThePhoto() async throws {
+        let test = try await TestPage(address: messages + "e2ee/t/1001/")
+        test.page.reload()
+        try await test.waitUntil { !test.loads.isEmpty }
+        XCTAssertEqual(test.loads, [messages + "e2ee/t/1001/"])
+
+        // Loaded directly, a photo has no button to close it.
+        test.loads = []
+        try await go(to: "/messenger_media/?thread_id=1001", in: test)
+        test.page.reload()
+        try await test.waitUntil { !test.loads.isEmpty }
+        XCTAssertEqual(test.loads, [messages + "e2ee/t/1001/"])
+
+        // After a login the chat may not exist in the other account.
+        test.loads = []
+        try await go(to: "/login/", in: test)
+        try await go(to: "/messenger_media/?thread_id=1001", in: test)
+        test.page.reload()
+        try await test.waitUntil { !test.loads.isEmpty }
+        XCTAssertEqual(test.loads, [messages])
+        XCTAssertEqual(test.browser, [])
+    }
+
     func testPagesTallerThanTheWindowStillScroll() async throws {
         let test = try await TestPage()
         try await test.run("document.body.insertAdjacentHTML('beforeend', '<div style=\"height: 3000px\"></div>'); scrollTo(0, 500); 0")

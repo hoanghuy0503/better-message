@@ -32,7 +32,8 @@ public enum URLPolicy {
     // lists too, so the app and the page always agree.
 
     /// Chats, message folders, and the viewer for photos and videos in a chat.
-    public static let messagePaths = ["/messages", "/messenger_media"]
+    public static let messagePaths = ["/messages"] + viewerPaths
+    private static let viewerPaths = ["/messenger_media"]
 
     /// The news feed. When nobody is logged in, Facebook shows its login form at these addresses.
     public static let feedPaths = ["/", "/home.php"]
@@ -46,6 +47,12 @@ public enum URLPolicy {
 
     public static func isMessagesPage(_ url: URL) -> Bool {
         isFacebookPage(url) && isPath(of: url, in: messagePaths)
+    }
+
+    /// The viewer for photos and videos opens above a chat. Loaded as a page of its own, for example
+    /// when the user reloads, it has no button to close it.
+    public static func isMediaViewer(_ url: URL) -> Bool {
+        isFacebookPage(url) && isPath(of: url, in: viewerPaths)
     }
 
     // MARK: Where an address opens

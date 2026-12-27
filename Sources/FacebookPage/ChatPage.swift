@@ -31,6 +31,8 @@ public final class ChatPage: NSObject {
     private var scripts: PageScripts!
     private let downloads: Downloads
     private var addressObservation: NSKeyValueObservation?
+    /// The chat below an open photo, or in the list next to a message folder.
+    private var lastThread: ChatThread?
     private var feedRedirects = RedirectLimiter()
     /// See `createWebViewWith`.
     private var emptyWindow: WKWebView?
@@ -63,7 +65,7 @@ public final class ChatPage: NSObject {
         webView.uiDelegate = self
         // Facebook moves between pages without loading a new document, which only this notices.
         addressObservation = webView.observe(\.url) { [weak self] _, _ in
-            MainActor.assumeIsolated { self?.call("window.betterMessage?.update()") }
+            MainActor.assumeIsolated { self?.addressDidChange() }
         }
     }
 
@@ -74,6 +76,21 @@ public final class ChatPage: NSObject {
 
     public func loadMessages() {
         webView.load(URLRequest(url: URLPolicy.messagesURL))
+    }
+
+    /// Loads the page again. The open chat stays open.
+    public func reload() {
+        if webView.url == nil { loadLastChat() } else { webView.reload() }
+    }
+
+    private func loadLastChat() {
+        webView.load(URLRequest(url: lastThread?.url ?? URLPolicy.messagesURL))
+    }
+
+    private func addressDidChange() {
+        // Another account may log in, and does not have the same chats.
+        if let openThread { lastThread = openThread } else if !isOnMessages { lastThread = nil }
+        call("window.betterMessage?.update()")
     }
 
     /// Opens a chat after the user clicked its notification.
@@ -156,6 +173,7 @@ extension ChatPage: WKNavigationDelegate {
 
         let isLink = action.navigationType == .linkActivated && isOnMessages
         switch URLPolicy.destination(of: url, isLink: isLink) {
+        case .app(url) where URLPolicy.isMediaViewer(url): loadLastChat()
         case .app(url): return .allow
         case .app(let target): webView.load(URLRequest(url: target))
         case .browser(let target): onExternalLink(target)

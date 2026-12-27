@@ -23,7 +23,11 @@
 
 /* View and Window menus */
 "View" = "Xem";
+"Reload" = "Tải lại";
 "Go to Messages" = "Đi tới Tin nhắn";
+"Actual Size" = "Kích cỡ thực";
+"Zoom In" = "Phóng to";
+"Zoom Out" = "Thu nhỏ";
 "Show Facebook's Top Bar" = "Hiện thanh trên cùng của Facebook";
 "Allow Web Inspector Until Quit" = "Cho phép Web Inspector cho đến khi thoát";
 "Enter Full Screen" = "Chuyển sang Toàn Màn hình";

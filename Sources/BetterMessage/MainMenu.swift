@@ -14,6 +14,11 @@ enum MainMenu {
         ])
         NSApp.windowsMenu = window.submenu
 
+        // On many keyboards "+" needs the Shift key. Browsers accept Cmd+= as well.
+        let zoomInWithoutShift = item("Zoom In", #selector(AppDelegate.zoomIn), "=", target: app)
+        zoomInWithoutShift.isHidden = true
+        zoomInWithoutShift.allowsKeyEquivalentWhenHidden = true
+
         let main = NSMenu()
         main.items = [
             menu("Better Message", [
@@ -45,9 +50,15 @@ enum MainMenu {
                 item("Select All", #selector(NSText.selectAll), "a"),
             ]),
             menu("View", [
+                item("Reload", #selector(AppDelegate.reload), "r", target: app),
                 item("Go to Messages", #selector(AppDelegate.goToMessages), target: app),
-                item("Show Facebook's Top Bar", #selector(AppDelegate.toggleTopBar), target: app),
                 .separator(),
+                item("Actual Size", #selector(AppDelegate.resetZoom), "0", target: app),
+                item("Zoom In", #selector(AppDelegate.zoomIn), "+", target: app),
+                zoomInWithoutShift,
+                item("Zoom Out", #selector(AppDelegate.zoomOut), "-", target: app),
+                .separator(),
+                item("Show Facebook's Top Bar", #selector(AppDelegate.toggleTopBar), target: app),
                 item("Allow Web Inspector Until Quit", #selector(AppDelegate.toggleWebInspector), target: app),
                 .separator(),
                 item("Enter Full Screen", #selector(NSWindow.toggleFullScreen), "f", [.command, .control]),

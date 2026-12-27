@@ -1,3 +1,4 @@
+import BetterMessageCore
 import Foundation
 
 @MainActor
@@ -12,6 +13,11 @@ enum Preferences {
     static var showsTopBar: Bool {
         get { UserDefaults.standard.bool(forKey: "ShowsTopBar") }
         set { UserDefaults.standard.set(newValue, forKey: "ShowsTopBar") }
+    }
+
+    static var zoom: PageZoom {
+        get { PageZoom(UserDefaults.standard.object(forKey: "PageZoom") as? Double ?? 1) }
+        set { UserDefaults.standard.set(newValue.level, forKey: "PageZoom") }
     }
 
     /// Stops the reminder at launch that notifications are turned off.

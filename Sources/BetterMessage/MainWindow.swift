@@ -16,15 +16,22 @@ final class MainWindow: NSWindow, NSWindowDelegate {
         title = "Better Message"
         contentView = content
         initialFirstResponder = content
-        // At about 600 points Facebook shrinks the chat list to pictures only, and then there is no
-        // text left to notice new messages by.
-        contentMinSize = NSSize(width: 900, height: 500)
         isReleasedWhenClosed = false
         tabbingMode = .disallowed
         delegate = self
         addTitlebarAccessoryViewController(notice)
         center()
         setFrameAutosaveName("MainWindow")
+    }
+
+    /// Makes room for a page of this size. See `PageZoom`.
+    func setMinWidth(_ width: Double) {
+        contentMinSize = NSSize(width: width, height: 500)
+        guard !styleMask.contains(.fullScreen), let size = contentView?.frame.size, size.width < width else { return }
+        var frame = frame
+        frame.size.width += width - size.width
+        if let screen = screen?.visibleFrame { frame.origin.x = max(screen.minX, min(frame.minX, screen.maxX - frame.width)) }
+        setFrame(frame, display: true)
     }
 
     /// Whether the user is looking at the window right now.
