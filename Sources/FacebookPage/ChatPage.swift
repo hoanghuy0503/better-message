@@ -27,6 +27,13 @@ public final class ChatPage: NSObject {
     /// The user tried to call, and Facebook does not allow it in this app.
     public var onRefusedCall: () -> Void = {}
     public var onAddressChange: () -> Void = {}
+    /// The page shows something other than messages, such as the login form. Someone else may log in next.
+    public var onLeavingMessages: () -> Void = {}
+    /// `isOpenChatUnread` may have changed.
+    public var onReadingChange: () -> Void = {}
+    public var onTextFocus: (TextFocus) -> Void = { _ in }
+    /// The user pressed a key while the page has the focus. Returning true keeps it from the page.
+    public var onKeyDown: (NSEvent) -> Bool = { _ in false }
     /// Called with nil when the page is back.
     public var onProblem: (PageProblem?) -> Void = { _ in }
     public var onDownload: (DownloadEvent) -> Void {
@@ -44,9 +51,11 @@ public final class ChatPage: NSObject {
 
     private var scripts: PageScripts!
     private let downloads: Downloads
+    let messageBox: MessageBox
     private var addressObservation: NSKeyValueObservation?
     /// The chat below an open photo, or in the list next to a message folder.
     private var lastThread: ChatThread?
+    private var unreadThreads: Set<ChatThread> = []
     private var feedRedirects = RetryLimiter()
     private var crashReloads = RetryLimiter()
     private var hasDocument = false
@@ -58,6 +67,9 @@ public final class ChatPage: NSObject {
     lazy var startDownload: (URL) -> Void = { [webView, downloads] url in
         webView.startDownload(using: URLRequest(url: url)) { downloads.add($0) }
     }
+
+    /// Pastes into whatever has the focus on the page. A variable, because the tests leave the user's clipboard alone.
+    lazy var paste: () -> Void = { [webView] in webView.perform(#selector(NSText.paste)) }
 
     /// The parameters are for tests. The default data store keeps the user logged in.
     public init(
@@ -75,8 +87,13 @@ public final class ChatPage: NSObject {
 
         let view = PageView(frame: NSRect(x: 0, y: 0, width: 1200, height: 800), configuration: configuration)
         webView = view
+        messageBox = MessageBox(webView: view)
         super.init()
         view.onSaveImage = { [weak self] in self?.call("window.betterMessage?.saveImage()") }
+        view.onKeyDown = { [weak self] event in
+            guard let self, !isOwnKeyPress(event) else { return false }
+            return onKeyDown(event)
+        }
 
         scripts = PageScripts(controller: configuration.userContentController, handler: Bridge(page: self))
         webView.navigationDelegate = self
@@ -91,6 +108,9 @@ public final class ChatPage: NSObject {
     public var openThread: ChatThread? { webView.url.flatMap(ChatThread.init(url:)) }
 
     public var isOnMessages: Bool { webView.url.map(URLPolicy.isMessagesPage) ?? false }
+
+    /// Whether the open chat has unread messages. Facebook marks them as read once the page has the keyboard focus.
+    public var isOpenChatUnread: Bool { openThread.map(unreadThreads.contains) ?? false }
 
     public func loadMessages() {
         webView.load(URLRequest(url: URLPolicy.messagesURL))
@@ -125,7 +145,12 @@ public final class ChatPage: NSObject {
 
     private func addressDidChange() {
         // Another account may log in, and does not have the same chats.
-        if let openThread { lastThread = openThread } else if webView.url != nil, !isOnMessages { lastThread = nil }
+        if let openThread {
+            lastThread = openThread
+        } else if webView.url != nil, !isOnMessages {
+            lastThread = nil
+            onLeavingMessages()
+        }
         call("window.betterMessage?.update()")
         onAddressChange()
     }
@@ -150,6 +175,29 @@ public final class ChatPage: NSObject {
         if openThread != thread { webView.load(URLRequest(url: thread.url)) }
     }
 
+    /// Sends a message through Facebook's own message box. Call only when the user has just submitted it.
+    ///
+    /// - Returns: nil once Facebook has taken the message. After any problem but `.unknown` it was not sent.
+    public func send(_ message: OutgoingMessage) async -> SendProblem? {
+        guard openThread?.path == message.thread.path else { return .chatChanged }
+        return await messageBox.send(message)
+    }
+
+    /// Pastes the picture or file on the clipboard into Facebook's own message box, without sending it. Call only when
+    /// the user has just pasted it.
+    public func pasteFile(into thread: ChatThread) async -> SendProblem? {
+        if let problem = await messageBox.prepareToPaste(into: thread) { return problem }
+        paste()
+        return nil
+    }
+
+    /// WebKit gives a key press back to the app if the page has no use for it. This tells whether it was pressed
+    /// by `send`, and not by the user.
+    public func isOwnKeyPress(_ event: NSEvent) -> Bool { event === messageBox.enter }
+
+    /// The user is in the private composer now. If the focus moves into Facebook's box next, it was not their choice.
+    public func userLeftMessageBox() { call("window.betterMessage?.forgetChosenBox()") }
+
     /// Scrolls the chat list back to its top, where new messages appear. Call when the user is done
     /// with the window. The list also does this by itself after a minute or two without use.
     public func showNewestChats() {
@@ -158,9 +206,13 @@ public final class ChatPage: NSObject {
 
     fileprivate func receive(_ message: PageMessage) {
         switch message {
-        case .chatList(let rows, let isAtTop): onChatList(rows, isAtTop)
+        case .chatList(let rows, let isAtTop):
+            onChatList(rows, isAtTop)
+            unreadThreads = Set(rows.filter(\.isUnread).map(\.thread))
+            onReadingChange()
         case .notification(let notification): onPageNotification(notification)
         case .refusedCall: onRefusedCall()
+        case .textFocus(let focus): onTextFocus(focus)
         case .feed: if feedRedirects.allowsAttempt(now: .now) { loadMessages() }
         case .link(let url): follow(url)
         case .file(let url): URLPolicy.isFacebookFile(url) ? startDownload(url) : follow(url)

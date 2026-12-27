@@ -14,6 +14,7 @@ struct PageScripts {
         var handler = "betterMessage"
         var salt = UUID().uuidString
         var notifyEvent = "n" + UUID().uuidString
+        var ownerEvent = "o" + UUID().uuidString
         var messagePaths = URLPolicy.messagePaths
         var feedPaths = URLPolicy.feedPaths
         var accountPaths = URLPolicy.accountPaths
@@ -39,8 +40,10 @@ struct PageScripts {
     private func addScripts() {
         controller.addUserScript(script(PackageResources.notification_shim_js, in: .page))
         controller.addUserScript(script(PackageResources.keep_worker_alive_js, in: .page))
+        controller.addUserScript(script(PackageResources.message_box_owner_js, in: .page))
         controller.addUserScript(script(PackageResources.messages_only_js, in: Self.world))
         controller.addUserScript(script(PackageResources.chat_list_observer_js, in: Self.world))
+        controller.addUserScript(script(PackageResources.message_box_js, in: Self.world))
     }
 
     private func script(_ source: [UInt8], in world: WKContentWorld) -> WKUserScript {

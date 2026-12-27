@@ -32,6 +32,9 @@
   .unread .name, .unread .text { font-weight: 600 }
   /* An emoji keeps its own weight, even inside bold text. */
   .emoji { display: inline-flex; width: 16px; height: 16px; font-weight: normal }
+  [role="region"] { position: absolute; bottom: 0; left: 0; right: 0; display: flex; padding: 12px }
+  [role="textbox"] { flex: 1; outline: none }
+  [role="textbox"] p { margin: 0 }
   .for-screen-readers { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 </style>
 <body class="content">
@@ -54,7 +57,7 @@
     const link = event.target.closest('a[href^="/messages/"]');
     if (!link) return;
     event.preventDefault();
-    history.pushState(null, '', link.getAttribute('href'));
+    openChat(link.getAttribute('href'));
   });
 
   // Like Facebook, show a photo above the chat, and the button that closes it in the top bar.
@@ -65,7 +68,115 @@
   }
   document.getElementById('close').addEventListener('click', () => showPhoto(false));
 
-  // The rest is used by the tests to put the page into a given state.
+  // --- The message box
+
+  // What Facebook would have sent, and how often others would have seen "typing…".
+  const sent = [];
+  let typed = 0;
+  // Set by tests: Enter has no effect, for example because Facebook does not allow messages right now.
+  let refusesMessages = false;
+  let refused = 0;
+
+  // Facebook's editor keeps the text itself. It takes typing as a wish, and changes the page a moment later.
+  class Editor {
+    #hasText = false;
+    #lastEnter = -Infinity;
+
+    constructor(chat, text) {
+      this.chat = chat;
+      this.text = text;
+      this.area = document.createElement('div');
+      this.area.setAttribute('role', 'region');
+      this.area.innerHTML = '<div role="textbox" contenteditable="true" aria-label="Message"></div><div role="button" aria-label="Send a like">👍</div>';
+      this.box = this.area.firstChild;
+      this.box.addEventListener('beforeinput', (event) => this.#edit(event));
+      this.box.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.shiftKey) this.#enter(event); });
+      document.addEventListener('selectionchange', () => this.#offerNames());
+      this.#show();
+    }
+
+    #edit(event) {
+      event.preventDefault();
+      typed += 1;
+      // The tests never edit in the middle of a text: they add something, or delete everything.
+      this.text = event.inputType.startsWith('insert') ? this.text + (event.data ?? '\n') : '';
+      queueMicrotask(() => this.#show());
+    }
+
+    #show() {
+      const paragraph = document.createElement('p');
+      this.text.split('\n').forEach((line, index) => {
+        if (index > 0) paragraph.append(document.createElement('br'));
+        if (line) paragraph.append(Object.assign(document.createElement('span'), { textContent: line }));
+      });
+      // Without this, an empty line at the end would have no height.
+      if (/(?:^|\n)$/.test(this.text)) paragraph.append(document.createElement('br'));
+      this.box.replaceChildren(paragraph);
+      if (document.activeElement === this.box) {
+        getSelection().selectAllChildren(this.box);
+        getSelection().collapseToEnd();
+      }
+      // Enter works only after this. The button changes in the same step.
+      setTimeout(() => {
+        if (this.#hasText === (this.text !== '')) return;
+        this.#hasText = !this.#hasText;
+        const button = this.area.lastChild.cloneNode();
+        button.setAttribute('aria-label', this.#hasText ? 'Press Enter to send' : 'Send a like');
+        button.textContent = this.#hasText ? '➤' : '👍';
+        this.area.lastChild.replaceWith(button);
+      }, this.text ? 20 : 0);
+    }
+
+    #enter(event) {
+      event.preventDefault();
+      const isTooSoon = event.timeStamp - this.#lastEnter < 250;
+      this.#lastEnter = event.timeStamp;
+      if (this.box.hasAttribute('aria-activedescendant')) {
+        this.text = this.text.replace(/@\S+$/, '@Somebody Else ');
+      } else if (!this.#hasText || isTooSoon || refusesMessages) {
+        refused += 1;
+      } else {
+        sent.push(`${this.chat}: ${this.text}`);
+        this.text = '';
+      }
+      this.#show();
+    }
+
+    // With the caret behind "@name", a list of names is open.
+    #offerNames() {
+      const caret = getSelection();
+      if (!this.box.contains(caret.anchorNode)) return;
+      const before = document.createRange();
+      before.setStart(this.box, 0);
+      before.setEnd(caret.anchorNode, caret.anchorOffset);
+      if (/@\S+$/.test(before)) this.box.setAttribute('aria-activedescendant', 'name');
+      else this.box.removeAttribute('aria-activedescendant');
+    }
+  }
+
+  // The address changes at once, and the chat after a delay.
+  function openChat(path, { text = '', delay = 0, hasBox = true, hasNotesOnElements = true } = {}) {
+    history.pushState(null, '', path);
+    const show = () => {
+      const editor = new Editor(path.split('/').at(-2), text);
+      const conversation = document.getElementById('conversation');
+      conversation.replaceChildren(...hasBox ? [editor.area] : []);
+      // React's notes: what is around the box, or everything from the outermost element down to the box.
+      const chat = { key: editor.chat, stateNode: null };
+      if (hasNotesOnElements) {
+        editor.box.__reactFiber$invented = { key: null, return: { ...chat, return: { key: null, return: null } } };
+      } else {
+        const box = { key: null, stateNode: editor.box };
+        const list = { key: '9999', stateNode: document.getElementById('list'), sibling: { ...chat, child: box } };
+        conversation.__reactContainer$invented = { stateNode: { current: { child: { key: null, child: list } } } };
+      }
+      editor.box.focus();
+    };
+    if (delay > 0) setTimeout(show, delay); else show();
+  }
+
+  // --- The rest is used by the tests to put the page into a given state.
+
   function show(chats) {
     document.getElementById('list').replaceChildren(...chats.map(row));
   }

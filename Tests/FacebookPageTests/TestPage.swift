@@ -45,6 +45,12 @@ final class TestPage: NSObject, WKNavigationDelegate {
         page.onExternalLink = { [weak self] in self?.browser.append($0.absoluteString) }
         page.startDownload = { [weak self] in self?.downloads.append($0.absoluteString) }
 
+        try await load(address: address, html: html)
+    }
+
+    /// Replaces the document, like a reload.
+    func load(address: String, html: String = messages) async throws {
+        isShowing = false
         page.webView.loadHTMLString(html, baseURL: URL(string: address)!)
         try await waitUntil { self.isShowing }
     }
@@ -86,7 +92,7 @@ final class TestPage: NSObject, WKNavigationDelegate {
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             let event = NSEvent.mouseEvent(
                 with: type, location: point, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+                windowNumber: page.webView.window!.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
             )!
             type == .leftMouseDown ? page.webView.mouseDown(with: event) : page.webView.mouseUp(with: event)
         }

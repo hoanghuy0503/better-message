@@ -17,6 +17,7 @@ enum PageMessage: Equatable {
     case file(URL)
     /// The user tried to call, and Facebook does not allow it in this app.
     case refusedCall
+    case textFocus(TextFocus)
 
     private static let maxRows = 200
     private static let maxName = 100
@@ -41,6 +42,9 @@ enum PageMessage: Equatable {
             self = .feed
         case "refusedCall":
             self = .refusedCall
+        case "textFocus":
+            guard let place = (body["place"] as? String).flatMap(TextFocus.init(rawValue:)) else { return nil }
+            self = .textFocus(place)
         case let kind? where ["link", "file"].contains(kind):
             guard let address = body["url"] as? String, address.utf8.count <= Self.maxAddress,
                   let url = URL(string: address) else { return nil }

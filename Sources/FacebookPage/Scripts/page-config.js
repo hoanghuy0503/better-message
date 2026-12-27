@@ -61,6 +61,17 @@ const PAGE = Object.freeze({
   dialogButtons: '[role="dialog"] :is(a, button, [role="button"], [role="link"])',
   refusedCall: /\bChrome\b/,
 
+  // The box for writing a message. Its label is translated, its role is not. This and the rest about the box was
+  // read in Facebook's own scripts and tried with them outside of Facebook.
+  // UNVERIFIED: whether it is the same on the live page.
+  messageBox: '[role="textbox"][contenteditable="true"]',
+  // The box and the buttons next to it.
+  messageBoxArea: '[role="region"]',
+  // Set on the box while a list of names is open above it.
+  openNameList: 'aria-activedescendant',
+  // Anything else that takes typing. A dialog does as a whole, because it may ask for a PIN.
+  otherInput: 'input, textarea, select, iframe, [contenteditable="true"], [role="dialog"], [role="alertdialog"]',
+
   // UNVERIFIED: whether the list shows "typing…" in place of the last message.
   typing: /(?:\bis typing|\bare typing|đang nhập|đang soạn tin)\s*(?:…|\.{3})?$/i,
 

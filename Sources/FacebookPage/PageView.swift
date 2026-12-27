@@ -1,9 +1,21 @@
 import AppKit
 import WebKit
 
-/// A web view whose context menu only offers what works in this app.
+/// A web view whose context menu only offers what works in this app, and whose key presses can go elsewhere.
 final class PageView: WKWebView {
     var onSaveImage: () -> Void = {}
+    /// Returning true keeps a key press from the page.
+    var onKeyDown: (NSEvent) -> Bool = { _ in false }
+
+    override func keyDown(with event: NSEvent) {
+        if !onKeyDown(event) { super.keyDown(with: event) }
+    }
+
+    /// The page gets commands such as Cmd+V before the menu does. What is kept from the page goes on to the menu.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let isForPage = event.modifierFlags.contains(.command) && window?.firstResponder === self
+        return isForPage && onKeyDown(event) ? false : super.performKeyEquivalent(with: event)
+    }
 
     /// WebKit tells an app about these downloads only in a private way, and the app has no other windows.
     private static let withoutEffect: Set = [
