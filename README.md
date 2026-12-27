@@ -13,8 +13,8 @@ composer that hides when you are typing is still to come.
 
 - Shows your messages and nothing else. Facebook's top bar is hidden, and the news feed is replaced by
   your messages.
-- Notifies you of new messages with sender, preview and sound, even while the window is closed. Closing
-  the window only hides it: click the Dock icon to get it back, and press Cmd+Q to quit.
+- Notifies you of new messages with sender, preview and sound, and of missed calls, even while the window is
+  closed. Closing the window only hides it: click the Dock icon to get it back, and press Cmd+Q to quit.
 - Shows the number of unread chats on the Dock icon.
 - Opens links in your default browser. That includes profiles, posts and other Facebook pages.
 - Sends files and pictures that you choose, paste or drop, and saves files from chats to your Downloads folder.
@@ -98,8 +98,8 @@ been built and tested with Xcode 27 on macOS 27.
   phone, then restore in Better Message.
 - Voice and video calls do not work in the app. Facebook offers them only to browsers that it knows by name, and
   the app does not pretend to be one. Use **Call in Browser**; you need to be logged in to Facebook there.
-- The app cannot tell you that someone is calling. In a test with a real call, Facebook's page showed nothing
-  while it rang, only a missed call afterwards. Keep your phone nearby.
+- The app cannot tell you that someone is calling. In tests with real calls, Facebook's page showed nothing
+  while it rang. The app only announces the missed call afterwards, so keep your phone nearby.
 - The same message sent twice in a row to a chat you have not read, such as 👍 and then 👍 again, produces
   one notification.
 - Passkeys and security keys will probably not work for login, because macOS reserves them for browsers
