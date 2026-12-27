@@ -86,7 +86,10 @@ class MainWindow: NSWindow, NSWindowDelegate {
 
     // MARK: Keyboard focus
 
-    func windowDidBecomeKey(_ notification: Notification) { composer.moveFocus() }
+    // The user comes back. The window counts as in use only after the last of these, and the order varies.
+    func windowDidBecomeKey(_ notification: Notification) { composer.letFacebookRead() }
+    func windowDidChangeOcclusionState(_ notification: Notification) { composer.letFacebookRead() }
+    func appDidBecomeActive() { composer.letFacebookRead() }
 
     override func sendEvent(_ event: NSEvent) {
         isHandlingEvent = true

@@ -320,6 +320,13 @@ final class ComposerTests: XCTestCase {
         app.press("\r")
         try await app.waitUntilSent(["1001: hello"])
         try await app.test.waitUntil { app.pageHasFocus }
+
+        // The same if the user goes on before Facebook has marked anything as read.
+        app.type("again")
+        XCTAssertFalse(app.pageHasFocus)
+        app.press("\r")
+        try await app.waitUntilSent(["1001: hello", "1001: again"])
+        try await app.test.waitUntil { app.pageHasFocus }
     }
 
     func testNothingIsMarkedAsReadWhileTheUserIsAway() async throws {
@@ -328,6 +335,15 @@ final class ComposerTests: XCTestCase {
         try await app.showChats(unread: true)
         XCTAssertFalse(app.pageHasFocus)
         app.window.isInFront = true
+        XCTAssertTrue(app.pageHasFocus)
+
+        // A window that was closed gets the focus first and becomes visible a moment later.
+        app.window.isInFront = false
+        app.window.makeFirstResponder(app.composer.field)
+        app.window.isVisibleToUser = false
+        app.window.isInFront = true
+        XCTAssertFalse(app.pageHasFocus)
+        app.window.isVisibleToUser = true
         XCTAssertTrue(app.pageHasFocus)
     }
 
@@ -484,9 +500,12 @@ private final class TestWindow: MainWindow {
             NotificationCenter.default.post(name: change, object: self)
         }
     }
+    var isVisibleToUser = true {
+        didSet { NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: self) }
+    }
     override var isKeyWindow: Bool { isInFront }
     override var isMainWindow: Bool { isInFront }
-    override var isInUse: Bool { isInFront }
+    override var isInUse: Bool { isInFront && isVisibleToUser }
     /// The frame of this window does not belong in anyone's settings.
     override func setFrameAutosaveName(_ name: NSWindow.FrameAutosaveName) -> Bool { false }
 }

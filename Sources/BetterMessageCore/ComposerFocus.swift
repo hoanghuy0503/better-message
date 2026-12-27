@@ -32,7 +32,7 @@ public struct ComposerFocus: Sendable {
     public private(set) var place = TextFocus.nothing
     /// The composer gets the focus as soon as the open chat is read.
     private var isOwed = false
-    /// The page has already had the focus since the open chat became unread.
+    /// The page has already had the focus for the unread messages in the open chat.
     private var hasTried = false
 
     public init() {}
@@ -51,6 +51,10 @@ public struct ComposerFocus: Sendable {
         if place != .nothing { place = .unasked }
         hasTried = false
     }
+
+    /// The page gets another chance to mark the open chat as read. Call when the user has come back to the window, or
+    /// has sent a message.
+    public mutating func allowReading() { hasTried = false }
 
     /// Whether a key press that arrives at the page belongs to the composer.
     public func takes(_ key: Key) -> Bool {

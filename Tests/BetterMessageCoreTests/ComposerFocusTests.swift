@@ -50,11 +50,13 @@ final class ComposerFocusTests: XCTestCase {
     }
 
     func testAChatThatStaysUnreadDoesNotTakeTheFocusAgainAndAgain() {
-        XCTAssertEqual(next(isUnread: true, isIdle: true), .toPage)
-        focus.composerGotFocus()
-        XCTAssertNil(next(isUnread: true, isIdle: true))
-        focus.chatChanged()
-        XCTAssertEqual(next(isUnread: true, isIdle: true), .toPage, "but another chat gets its own chance")
+        // Another chat, or a user who has come back, is a reason to try again.
+        for reason in [{ $0.chatChanged() }, { $0.allowReading() }] as [(inout ComposerFocus) -> Void] {
+            reason(&focus)
+            XCTAssertEqual(next(isUnread: true, isIdle: true), .toPage)
+            focus.composerGotFocus()
+            XCTAssertNil(next(isUnread: true, isIdle: true))
+        }
     }
 
     // MARK: Keys that arrive at the page

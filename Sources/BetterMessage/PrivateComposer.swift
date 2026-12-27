@@ -107,7 +107,7 @@ final class PrivateComposer: NSView, NSTextViewDelegate {
                 if let problem { report(problem, with: message) }
             }
             isSending = false
-            moveFocus()
+            letFacebookRead()
         }
     }
 
@@ -140,8 +140,14 @@ final class PrivateComposer: NSView, NSTextViewDelegate {
         moveFocus()
     }
 
-    /// See `ComposerFocus`. Call when the user returns to the window as well.
-    func moveFocus() {
+    /// Call when the user has come back to the window. There may be new messages in the open chat.
+    func letFacebookRead() {
+        focus.allowReading()
+        moveFocus()
+    }
+
+    /// See `ComposerFocus`.
+    private func moveFocus() {
         guard !isHidden, let window = window as? MainWindow else { return }
         let isIdle = window.firstResponder === field && (field.string.isEmpty || !hasWritten)
         switch focus.nextMove(isUnread: page.isOpenChatUnread, isIdle: isIdle, isWatching: window.isInUse) {
