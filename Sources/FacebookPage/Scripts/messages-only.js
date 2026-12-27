@@ -37,6 +37,7 @@ let hidesTopBar = SETTINGS.hidesTopBar;
 const setCurtain = addStyle('body { visibility: hidden !important; }');
 
 let hasReportedFeed = false;
+let curtainTimer;
 
 // Without a login, Facebook shows its login form at the feed's address. That page is left alone.
 function checkForFeed() {
@@ -53,7 +54,8 @@ function checkForFeed() {
   hasReportedFeed = true;
   bridge.postMessage({ kind: 'feed' });
   // The app now loads the messages page. If that does not work, do not leave the window empty.
-  setTimeout(setCurtain, 5000, false);
+  clearTimeout(curtainTimer);
+  curtainTimer = setTimeout(setCurtain, 5000, false);
 }
 
 // --- Links
