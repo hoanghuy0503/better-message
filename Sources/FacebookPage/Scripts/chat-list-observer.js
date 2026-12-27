@@ -204,12 +204,13 @@ setInterval(() => {
 
 // --- Calls
 
-let hadCallDialog = false;
+let wasCallRefused = false;
 
 function checkForCall() {
-  const hasCallDialog = document.querySelector(PAGE.chromeLinkInDialog) !== null;
-  if (hasCallDialog && !hadCallDialog) bridge.postMessage({ kind: 'call' });
-  hadCallDialog = hasCallDialog;
+  const buttons = [...document.querySelectorAll(PAGE.dialogButtons)];
+  const isCallRefused = buttons.some((button) => PAGE.refusedCall.test(button.textContent));
+  if (isCallRefused && !wasCallRefused) bridge.postMessage({ kind: 'call' });
+  wasCallRefused = isCallRefused;
 }
 
 // --- Notifications from the page (see notification-shim.js)

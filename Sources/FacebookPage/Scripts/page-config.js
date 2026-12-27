@@ -54,11 +54,12 @@ const PAGE = Object.freeze({
   labelled: '[aria-label], [title], img[alt]',
   mutedLabel: /\bmuted\b|\bnotifications? (?:are |is )?off\b|đã tắt (?:thông báo|tiếng)/i,
 
-  // Facebook offers calls only to browsers it knows by name, and it does not know this app. Whoever calls,
-  // or is called, sees a dialog that recommends Chrome, with a link to it. Read in Facebook's own scripts.
-  // UNVERIFIED with a real call. The dialog for encrypted chats could not be read and may be different.
-  // The chat is not known: guessing it by a name in the dialog could open the wrong one.
-  chromeLinkInDialog: '[role="dialog"] :is(a[href*="google.com/chrome"], a[href*="google.com%2Fchrome"])',
+  // Facebook offers calls only to browsers it knows by name, and it does not know this app. Whoever tries to
+  // call sees a dialog with the button "Install Chrome". That name is the same in every language.
+  // UNVERIFIED for incoming calls. The dialog may name the caller, but guessing the chat by a name could open
+  // the wrong one.
+  dialogButtons: '[role="dialog"] :is(a, button, [role="button"], [role="link"])',
+  refusedCall: /\bChrome\b/,
 
   // UNVERIFIED: whether the list shows "typing…" in place of the last message.
   typing: /(?:\bis typing|\bare typing|đang nhập|đang soạn tin)\s*(?:…|\.{3})?$/i,

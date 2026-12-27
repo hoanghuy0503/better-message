@@ -170,7 +170,9 @@ final class InjectedScriptTests: XCTestCase {
             { id: 1002, name: 'Nguyễn Văn Mẫu', text: 'Bạn: bí mật <img alt="🎂">', time: '2 giờ' },
             { id: 1003, name: 'Bob Sample', text: 'call this phone', time: '2h' }
             """)
-        try await showCallDialog("Incoming Audio Call Carol Demo", in: test)
+        try await showCallDialog(
+            "Couldn't call Carol Demo",
+            install: "<a href='https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com%2Fchrome%2F'>Install Chrome</a>", in: test)
         let file = URL(filePath: #filePath).appending(path: "../../../Tools/describe-page.js").standardized
         let report = try await test.run(String(contentsOf: file, encoding: .utf8)) as? String ?? ""
         for word in ["Alice", "Example", "secret", "1234", "Nguyễn", "Mẫu", "mật", "1001", "1002", "phone", "Carol", "Demo"] {
@@ -178,7 +180,7 @@ final class InjectedScriptTests: XCTestCase {
         }
         XCTAssertFalse(report.unicodeScalars.contains { $0.properties.isEmojiPresentation || $0 == "❤" || $0 == "€" })
         for detail in [
-            "chat links: 3", "Incoming Audio Call □ □", "to=google", "top bar: hidden, room for it: 0px", "page: 1200x800, conversation: from 0 to 800",
+            "chat links: 3", "Couldn't call □ □", "Not Now", "Install Chrome", "to=google", "top bar: hidden, room for it: 0px", "page: 1200x800, conversation: from 0 to 800",
             "aria-label=\"Muted\"", "text \"□ # ◇ ◇\" weight=600", "text \"Bạn: □ □\" weight=400", "alt=\"◇\"",
         ] {
             XCTAssertTrue(report.contains(detail), "\(detail) missing from:\n\(report)")
@@ -268,11 +270,11 @@ final class InjectedScriptTests: XCTestCase {
 
     // MARK: Calls
 
-    /// The dialog, as far as it could be read in Facebook's own scripts.
-    private func showCallDialog(_ text: String, in test: TestPage) async throws {
+    /// Facebook's dialog after an attempt to call. Whether its buttons are links is not known.
+    private func showCallDialog(_ text: String, install: String, in test: TestPage) async throws {
         try await test.run("""
-            document.body.insertAdjacentHTML('beforeend', `<div role="dialog" id="call" style="position: fixed; top: 0">\(text) Get Chrome to join
-              <a target="_blank" href="https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.google.com%2Fchrome%2Findex.html&h=AT0">Chrome</a></div>`); 0
+            document.body.insertAdjacentHTML('beforeend', `<div role="dialog" id="call" style="position: fixed; top: 0">
+              <h2>\(text)</h2> <div role="button" tabindex="0">Not Now</div> \(install)</div>`); 0
             """)
     }
 
@@ -280,7 +282,8 @@ final class InjectedScriptTests: XCTestCase {
         let test = try await TestPage()
         var calls = 0
         test.page.onCall = { calls += 1 }
-        try await showCallDialog("Cuộc gọi đến: Audio Call", in: test)
+        try await showCallDialog(
+            "Get Chrome to make calls", install: "<div role='button' tabindex='0'><span>Install Chrome</span></div>", in: test)
         try await test.waitUntil { calls == 1 }
         // Facebook keeps changing the page while the dialog is open.
         try await test.show("\(alice), \(bob)")
@@ -289,13 +292,15 @@ final class InjectedScriptTests: XCTestCase {
 
         try await test.run("document.getElementById('call').remove(); 0")
         try await Task.sleep(for: .milliseconds(400))
-        try await showCallDialog("Incoming Video Chat", in: test)
+        try await showCallDialog(
+            "Tải Chrome để gọi", install: "<a target='_blank' href='https://www.google.com/chrome/'>Cài đặt Chrome</a>", in: test)
         try await test.waitUntil { calls == 2 }
     }
 
-    func testALinkToChromeInAMessageIsNotACall() async throws {
+    func testChromeInAMessageOrInOtherDialogsIsNotACall() async throws {
         let test = try await TestPage()
         test.page.onCall = { XCTFail("not a call") }
+        try await showCallDialog("My old Chrome bumper", install: "<div role='button'>Chromebook</div>", in: test)
         try await test.run("""
             document.getElementById('conversation').innerHTML = '<a href="https://www.google.com/chrome/">Try Chrome</a>'; 0
             """)

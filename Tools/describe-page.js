@@ -57,11 +57,12 @@
       [`--- row ${index + 1}`, ...describe(link.closest('[role="row"], li') ?? link, 0)]),
   ];
 
-  // A dialog, for example the one that appears when someone calls. It contains no messages, so more
+  // A dialog, for example the one that appears after an attempt to call. It contains no messages, so more
   // interface words can be printed.
-  words = new Set(`incoming call calling audio voice video chat room group join get install chrome browser supported
-    support not is isn t your this feature app phone use now close cuộc gọi đến thoại nhóm trình duyệt hỗ trợ không
-    ứng dụng điện máy cài đặt dùng đóng`.split(/\s+/));
+  words = new Set(`incoming call calls calling missed audio voice video chat room group join get install chrome browser
+    supported support not is isn t couldn make to on by our your this feature app phone use now close answer accept
+    decline ignore cuộc gọi đến nhỡ thoại nhóm trình duyệt hỗ trợ không ứng dụng điện máy cài đặt dùng đóng trả lời từ
+    chối bỏ qua`.split(/\s+/));
   const dialogs = [...document.querySelectorAll('[role="dialog"]')].filter((dialog) => dialog.checkVisibility());
   dialogs.forEach((dialog, index) => {
     report.push(`--- dialog ${index + 1}`, ...describe(dialog, 0).slice(0, 80));
