@@ -6,12 +6,12 @@
 
 **Your Facebook messages in their own Mac window. No news feed, no distractions.**
 
-[![Latest release](https://img.shields.io/github/v/release/hoanghuy0503/better-message?label=release&color=f1633a)](https://github.com/hoanghuy0503/better-message/releases/latest)
+[![Download the latest release](docs/badges/download.svg)](https://github.com/hoanghuy0503/better-message/releases/latest)
 [![Tests](https://github.com/hoanghuy0503/better-message/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/hoanghuy0503/better-message/actions/workflows/test.yml)
-![macOS 14 or later](https://img.shields.io/badge/macOS-14_or_later-4a5568)
-![Apple Silicon](https://img.shields.io/badge/Mac-Apple_Silicon-4a5568)
-![Swift 6](https://img.shields.io/badge/Swift-6-f05138)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2a9d62)](LICENSE)
+![macOS 14 or later](docs/badges/macos.svg)
+![For Macs with Apple Silicon](docs/badges/mac.svg)
+![Written in Swift 6](docs/badges/swift.svg)
+[![MIT License](docs/badges/license.svg)](LICENSE)
 
 [**Download for Mac**](https://github.com/hoanghuy0503/better-message/releases/latest) ·
 [What it does](#what-it-does) ·

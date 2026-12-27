@@ -8,8 +8,10 @@ on:
 
 permissions: {}
 
+# In a pull request, a new commit replaces the run of the one before. On main every commit is tested, because
+# GitHub's badge would call a cancelled run "failing".
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
