@@ -104,6 +104,51 @@ final class NotificationEngineTests: XCTestCase {
         XCTAssertEqual(see([row(alice, "new", unread: true)]), [])
     }
 
+    // MARK: New words for an old message
+
+    func testAnOldMessageWithNewWordsIsSilent() {
+        see([row(alice, "You missed an audio call from Alice Example.", unread: true, age: 60), row(bob, "yo")])
+        // Well after the list has settled.
+        XCTAssertEqual(see([row(alice, "You missed an audio call from Alice.", unread: true, age: 60), row(bob, "yo")], after: 30), [])
+        XCTAssertEqual(see([row(alice, "You missed an audio call from Alice.", unread: true, age: 120), row(bob, "yo")], after: 60), [])
+        XCTAssertEqual(see([row(alice, "call me back", unread: true, age: 0), row(bob, "yo")], after: 60), ["Alice Example: call me back"])
+    }
+
+    func testAnOldMessageWithNewWordsIsSilentInTheOpenChat() {
+        see([row(alice, "hi", age: 180), row(bob, "yo")], open: alice)
+        now += 60
+        var message = row(alice, "hi there", age: 180)
+        message.name = "Alice Example"
+        message.preview = "hi there"
+        XCTAssertEqual(see([message, row(bob, "yo")], open: alice), [])
+    }
+
+    func testMessagesThatArriveLateAreReported() {
+        see([row(alice, "first", unread: true, age: 180), row(bob, "yo", age: 1440)])
+        now += 30
+        // Without a connection for a while: the message is old, but younger than the one before.
+        XCTAssertEqual(see([row(alice, "second", unread: true, age: 25), row(bob, "yo", age: 1440)]), ["Alice Example: second"])
+        // As old as the last one, going by its label, but it moved its chat up.
+        XCTAssertEqual(
+            see([row(bob, "third", unread: true, age: 1440), row(alice, "second", unread: true, age: 25)]), ["Bob Sample: third"])
+    }
+
+    func testMessagesOfTheSameAgeAfterSleepAreAllReported() {
+        settle()
+        now += 2 * 3600
+        XCTAssertEqual(see([row(alice, "first", unread: true, age: 60), row(bob, "yo")]), ["Alice Example: first"])
+        XCTAssertEqual(see([row(alice, "second", unread: true, age: 60), row(bob, "yo")]), ["Alice Example: second"])
+        XCTAssertEqual(see([row(alice, "third", unread: true, age: 60), row(bob, "yo")]), ["Alice Example: third"])
+    }
+
+    func testNewWordsWhoseLabelIsLateAreReportedOnce() {
+        see([row(alice, "first", unread: true, age: 180), row(bob, "yo")])
+        now += 30
+        XCTAssertEqual(see([row(alice, "second", unread: true, age: 180), row(bob, "yo")]), [])
+        XCTAssertEqual(see([row(alice, "second", unread: true, age: 0), row(bob, "yo")]), ["Alice Example: second"])
+        XCTAssertEqual(see([row(alice, "second", unread: true, age: 1), row(bob, "yo")], after: 60), [])
+    }
+
     // MARK: Chats seen for the first time
 
     func testMessageFromANewChatIsReported() {
@@ -169,6 +214,18 @@ final class NotificationEngineTests: XCTestCase {
         message.isOwnMessage = true
         message.textKey = "key:You: reply"
         XCTAssertEqual(see([message], open: alice), [], "sent from the phone")
+    }
+
+    /// Facebook words a missed call differently once the chat counts as read, even if nobody has looked at it.
+    func testAMissedCallIsReportedOnce() {
+        settle()
+        let missed = row(alice, "Missed call", unread: true, age: 1)
+        XCTAssertEqual(see([missed], open: alice), ["Alice Example: Missed call"])
+        var read = row(alice, "You missed an audio call from Alice.", own: true, age: 1)
+        read.name = "Alice Example"
+        read.preview = "You missed an audio call from Alice."
+        XCTAssertEqual(see([read], open: alice), [])
+        XCTAssertEqual(see([missed], after: 60, open: alice), ["Alice Example: Missed call"], "the next call")
     }
 
     // MARK: Reload

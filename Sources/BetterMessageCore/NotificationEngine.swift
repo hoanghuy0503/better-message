@@ -82,6 +82,8 @@ public struct NotificationEngine: Sendable {
     /// After a page load, chats appear in stages and previews fill in late. During this time only
     /// a known chat that got new text *and* moved up counts as a new message.
     static let settlingTime: TimeInterval = 10
+    /// For some time after that, old messages can still get new words, above all in encrypted chats.
+    static let rewordingTime: TimeInterval = 120
     /// How long a page notification waits for the chat list to report the same message.
     public static let holdTime: TimeInterval = 1.5
     /// How long a report from the list can cancel the page's notification for the same message.
@@ -96,6 +98,7 @@ public struct NotificationEngine: Sendable {
     private struct Chat {
         var isUnread = false
         var textKey = ""
+        var ageInMinutes: Int?
         /// Set while a text change still waits to be judged.
         var changedAt: Date?
         /// Texts already judged since the chat was last read.
@@ -162,6 +165,12 @@ public struct NotificationEngine: Sendable {
                 chat.changedAt = isReturning ? nil : now
             }
             let hasNewText = chat.changedAt.map { now.timeIntervalSince($0) < Self.splitUpdateTime } ?? false
+            let overtook = overtakers.contains(row.thread)
+
+            // An old message with new words looks as old as before. One that arrives late, such as after a lost
+            // connection, is younger than the last one or moves its chat up.
+            let isReworded = hasNewText && !overtook && now < settledAt + Self.rewordingTime
+                && row.ageInMinutes.map { $0 > recentLimit && $0 >= chat.ageInMinutes ?? 0 } ?? false
 
             // The page may treat the open chat as read even though nobody is looking at it.
             // An empty name means the page believes it is being looked at.
@@ -174,20 +183,21 @@ public struct NotificationEngine: Sendable {
             }
             chat.isUnread = row.isUnread
             chat.textKey = row.textKey
+            chat.ageInMinutes = row.ageInMinutes
 
             var isNew = false
             if countsAsUnread, !isFirstLook, !chat.judgedKeys.contains(row.textKey) {
-                let overtook = overtakers.contains(row.thread)
                 // Without new text (a chat seen for the first time, or the same words again) the
                 // row has to look recent. Scrolling and list filters also reveal old unread chats.
                 let looksRecent = row.ageInMinutes.map { $0 <= recentLimit } ?? overtook
-                isNew = isSettling ? hasNewText && overtook : hasNewText || looksRecent
+                isNew = isSettling ? hasNewText && overtook : (hasNewText && !isReworded) || looksRecent
             }
 
             if isWatched {
                 chat.judgedKeys = [row.textKey]
                 chat.changedAt = nil
-            } else if countsAsUnread {
+            } else if countsAsUnread, !isReworded {
+                // A reworded message stays open for a moment, in case only its label is late.
                 chat.judgedKeys = Array((chat.judgedKeys + [row.textKey]).suffix(Self.maxJudgedKeys))
                 chat.changedAt = nil
             }
