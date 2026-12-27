@@ -18,6 +18,8 @@ enum PageMessage: Equatable {
     /// The user tried to call, and Facebook does not allow it in this app.
     case refusedCall
     case textFocus(TextFocus)
+    /// The user can start to type in Facebook's message box. Tells whether others would see it.
+    case typing(isVisible: Bool)
 
     private static let maxRows = 200
     private static let maxName = 100
@@ -45,6 +47,9 @@ enum PageMessage: Equatable {
         case "textFocus":
             guard let place = (body["place"] as? String).flatMap(TextFocus.init(rawValue:)) else { return nil }
             self = .textFocus(place)
+        case "typing":
+            guard let isVisible = body["isVisible"] as? Bool else { return nil }
+            self = .typing(isVisible: isVisible)
         case let kind? where ["link", "file"].contains(kind):
             guard let address = body["url"] as? String, address.utf8.count <= Self.maxAddress,
                   let url = URL(string: address) else { return nil }

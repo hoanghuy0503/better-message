@@ -15,6 +15,7 @@ struct PageScripts {
         var salt = UUID().uuidString
         var notifyEvent = "n" + UUID().uuidString
         var ownerEvent = "o" + UUID().uuidString
+        var typingEvent = "t" + UUID().uuidString
         var messagePaths = URLPolicy.messagePaths
         var feedPaths = URLPolicy.feedPaths
         var accountPaths = URLPolicy.accountPaths
@@ -22,7 +23,9 @@ struct PageScripts {
     }
 
     private let controller: WKUserContentController
-    private var settings = Settings()
+    private var settings = Settings() { didSet { addScripts() } }
+    /// Whether Facebook's page is kept from reporting that the user is typing. Takes effect with the next document.
+    var hidesTyping = false { didSet { addScripts() } }
 
     init(controller: WKUserContentController, handler: WKScriptMessageHandler) {
         self.controller = controller
@@ -33,14 +36,14 @@ struct PageScripts {
     /// Takes effect with the next document. The one that is showing has to be told separately.
     mutating func setTopBarHidden(_ isHidden: Bool) {
         settings.hidesTopBar = isHidden
-        controller.removeAllUserScripts()
-        addScripts()
     }
 
     private func addScripts() {
+        controller.removeAllUserScripts()
         controller.addUserScript(script(PackageResources.notification_shim_js, in: .page))
         controller.addUserScript(script(PackageResources.keep_worker_alive_js, in: .page))
         controller.addUserScript(script(PackageResources.message_box_owner_js, in: .page))
+        if hidesTyping { controller.addUserScript(script(PackageResources.hide_typing_js, in: .page)) }
         controller.addUserScript(script(PackageResources.messages_only_js, in: Self.world))
         controller.addUserScript(script(PackageResources.chat_list_observer_js, in: Self.world))
         controller.addUserScript(script(PackageResources.message_box_js, in: Self.world))

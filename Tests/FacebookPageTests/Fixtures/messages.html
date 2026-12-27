@@ -51,6 +51,34 @@
   <div id="photo" role="dialog" aria-label="Photo" hidden></div>
 </div></div>
 <script>
+  // Like Facebook, keep some functions in modules. Those that arrive before the loader wait for it.
+  window.__d = (...module) => { (window.waiting ??= []).push(module); };
+</script>
+<script>
+  __d('invented settings', [], function (page, require, requireDefault, requireAll, requireLazy, module, exports) {
+    exports.default = { chatsWithoutTyping: ['1009'] };
+  });
+  // Whether typing is switched off for a chat. This is what Facebook calls it.
+  __d('mwIsTypingIndicatorDisabledForThread', ['invented settings'], function (page, require, requireDefault, requireAll, requireLazy, module, exports, settings) {
+    const { chatsWithoutTyping } = settings.default;
+    exports.default = async (chat) => chatsWithoutTyping.includes(chat);
+  });
+</script>
+<script>
+  // The loader. It runs the code of a module when the module is used for the first time.
+  const modules = {};
+  window.__d = (id, needs, code) => { modules[id] ??= { id, needs, code, exports: {} }; };
+  window.require = (id) => {
+    const module = modules[id];
+    const { needs, code } = module;
+    module.code = null;
+    // Code with more than seven parameters is also given the modules it needs.
+    code?.(window, require, null, null, null, module, module.exports, ...needs.slice(0, Math.max(code.length - 7, 0)).map(require));
+    return module.exports;
+  };
+  for (const module of window.waiting ?? []) window.__d(...module);
+</script>
+<script>
   // Like Facebook, switch chats without loading a new document.
   document.getElementById('app').addEventListener('click', (event) => {
     window.clicks = (window.clicks ?? 0) + 1;
@@ -73,6 +101,14 @@
   // What Facebook would have sent, and how often others would have seen "typing…".
   const sent = [];
   let typed = 0;
+  // What Facebook would have told others.
+  const typing = [];
+
+  async function reportTyping(chat, isTyping) {
+    const isSwitchedOff = require('mwIsTypingIndicatorDisabledForThread');
+    if (!await isSwitchedOff.default(chat)) typing.push(`${chat}: ${isTyping ? 'typing' : 'idle'}`);
+  }
+
   // Set by tests: Enter has no effect, for example because Facebook does not allow messages right now.
   let refusesMessages = false;
   let refused = 0;
@@ -80,6 +116,7 @@
   // Facebook's editor keeps the text itself. It takes typing as a wish, and changes the page a moment later.
   class Editor {
     #hasText = false;
+    #isTyping = false;
     #lastEnter = -Infinity;
 
     constructor(chat, text) {
@@ -104,6 +141,9 @@
     }
 
     #show() {
+      const isTyping = this.text !== '';
+      if (isTyping !== this.#isTyping) reportTyping(this.chat, isTyping);
+      this.#isTyping = isTyping;
       const paragraph = document.createElement('p');
       this.text.split('\n').forEach((line, index) => {
         if (index > 0) paragraph.append(document.createElement('br'));

@@ -20,6 +20,7 @@ let package = Package(
                 .embedInCode("Scripts/keep-worker-alive.js"),
                 .embedInCode("Scripts/chat-list-observer.js"),
                 .embedInCode("Scripts/messages-only.js"),
+                .embedInCode("Scripts/hide-typing.js"),
                 .embedInCode("Scripts/message-box.js"),
                 .embedInCode("Scripts/message-box-owner.js"),
             ]

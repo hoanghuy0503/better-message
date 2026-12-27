@@ -28,7 +28,7 @@ final class TestPage: NSObject, WKNavigationDelegate {
 
     init(
         address: String = "https://www.facebook.com/messages/", html: String = messages, hidesTopBar: Bool = true,
-        downloadsFolder: URL = .temporaryDirectory
+        hidesTyping: Bool = false, downloadsFolder: URL = .temporaryDirectory
     ) async throws {
         _ = NSApplication.shared
         page = ChatPage(
@@ -40,6 +40,7 @@ final class TestPage: NSObject, WKNavigationDelegate {
         window.contentView = page.webView
         page.webView.navigationDelegate = self
         page.hidesTopBar = hidesTopBar
+        page.hidesTyping = hidesTyping
         page.onChatList = { [weak self] in self?.rows = $0; self?.isAtTop = $1; self?.reports += 1 }
         page.onPageNotification = { [weak self] in self?.notifications.append($0) }
         page.onExternalLink = { [weak self] in self?.browser.append($0.absoluteString) }

@@ -32,6 +32,8 @@ public final class ChatPage: NSObject {
     /// `isOpenChatUnread` may have changed.
     public var onReadingChange: () -> Void = {}
     public var onTextFocus: (TextFocus) -> Void = { _ in }
+    /// `revealsTyping` has changed.
+    public var onTypingVisibilityChange: () -> Void = {}
     /// The user pressed a key while the page has the focus. Returning true keeps it from the page.
     public var onKeyDown: (NSEvent) -> Bool = { _ in false }
     /// Called with nil when the page is back.
@@ -47,6 +49,26 @@ public final class ChatPage: NSObject {
             scripts.setTopBarHidden(hidesTopBar)
             call("window.betterMessage?.setTopBarHidden(isHidden)", ["isHidden": hidesTopBar])
         }
+    }
+
+    /// Keeps Facebook's page from telling others that the user is typing. A change loads the messages again, because
+    /// the page can only be told while it loads.
+    public var hidesTyping = false {
+        didSet {
+            guard hidesTyping != oldValue else { return }
+            scripts.hidesTyping = hidesTyping
+            // A login must not be disturbed. The messages that follow it are a new page.
+            guard hasDocument, isOnMessages else { return }
+            // The old page must not stay if there is no connection.
+            hasDocument = false
+            reload()
+        }
+    }
+
+    /// Others can see when the user types in Facebook's message box, although `hidesTyping` is on. This happens if
+    /// Facebook changes its page.
+    public private(set) var revealsTyping = false {
+        didSet { if revealsTyping != oldValue { onTypingVisibilityChange() } }
     }
 
     private var scripts: PageScripts!
@@ -217,6 +239,7 @@ public final class ChatPage: NSObject {
         case .notification(let notification): onPageNotification(notification)
         case .refusedCall: onRefusedCall()
         case .textFocus(let focus): onTextFocus(focus)
+        case .typing(let isVisible): revealsTyping = hidesTyping && isVisible
         case .feed: if feedRedirects.allowsAttempt(now: .now) { loadMessages() }
         case .link(let url): follow(url)
         case .file(let url): URLPolicy.isFacebookFile(url) ? startDownload(url) : follow(url)
@@ -243,6 +266,7 @@ extension ChatPage: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         guard webView === self.webView else { return }
         hasDocument = true
+        revealsTyping = false
         connection?.stop()
         connection = nil
         onProblem(nil)

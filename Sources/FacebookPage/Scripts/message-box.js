@@ -172,11 +172,15 @@ window.addEventListener('keydown', (event) => {
 let chosenBox = null;
 let focused = null;
 
+// Only hide-typing.js cancels this event, and only if others will not see when the user types.
+const isTypingVisible = () => window.dispatchEvent(new CustomEvent(SETTINGS.typingEvent, { cancelable: true }));
+
 function reportFocus() {
   const element = focused = document.activeElement;
   if (!PAGE.anyThreadPath.test(location.pathname)) return;
   let place = 'nothing';
   if (element?.matches(PAGE.messageBox)) {
+    bridge.postMessage({ kind: 'typing', isVisible: isTypingVisible() });
     // A second box that already has text in it is for changing an old message.
     const isForOldMessage = !findBox() && textIn(element) !== '';
     place = element === chosenBox ? 'messageBox' : isForOldMessage ? 'elsewhere' : 'unasked';

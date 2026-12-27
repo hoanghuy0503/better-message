@@ -12,6 +12,7 @@ final class PageMessageTests: XCTestCase {
             ["kind": "link"], ["kind": "link", "url": 5], ["kind": "link", "url": ""],
             ["kind": "link", "url": "https://example.com/" + String(repeating: "x", count: 10_000)], ["kind": "file"],
             ["kind": "textFocus"], ["kind": "textFocus", "place": "somewhere"],
+            ["kind": "typing"], ["kind": "typing", "isVisible": "yes"],
         ]
         for body in bad { XCTAssertNil(PageMessage(body: body), "\(body)") }
     }
@@ -42,6 +43,7 @@ final class PageMessageTests: XCTestCase {
 
     func testTellsWhereTypingGoes() {
         XCTAssertEqual(PageMessage(body: ["kind": "textFocus", "place": "messageBox"]), .textFocus(.messageBox))
+        XCTAssertEqual(PageMessage(body: ["kind": "typing", "isVisible": true]), .typing(isVisible: true))
     }
 
     func testIgnoresAChatAddressThatIsNotOne() {
