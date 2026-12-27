@@ -36,10 +36,7 @@ jobs:
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-          NOTES: >-
-            This app is not notarized by Apple. The README explains how to open it.
-            To check the download, run `shasum -a 256 -c` on the .sha256 file.
         run: >-
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag
-          --title "Better Message $GITHUB_REF_NAME" --notes "$NOTES"
+          --title "Better Message $GITHUB_REF_NAME" --notes-file .github/release-notes.md
           build/*.dmg build/*.dmg.sha256
