@@ -430,7 +430,7 @@ final class ComposerTests: XCTestCase {
 
     func testFacebooksOwnBoxWarns() async throws {
         let app = try await TestApp(chat: alice)
-        XCTAssertTrue(app.hint.contains("only when you write in Facebook's own box"))
+        XCTAssertTrue(app.hint.contains("when you type in its own box above, but not here"))
         try await app.click("[role=textbox]")
         try await app.waitForHint("You are in Facebook's own box")
         XCTAssertTrue(app.pageHasFocus)

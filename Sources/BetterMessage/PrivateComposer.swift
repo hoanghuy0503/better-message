@@ -3,7 +3,7 @@ import BetterMessageCore
 import FacebookPage
 
 /// A field below the page that keeps a message to itself until the user presses Enter. Only then does Facebook learn
-/// that something was written.
+/// that something was written. It shows when there is no other way to hide typing, see `ChatPage.revealsTyping`.
 @MainActor
 final class PrivateComposer: NSView, NSTextViewDelegate {
     let field = MessageField(usingTextLayoutManager: false)
@@ -187,7 +187,7 @@ final class PrivateComposer: NSView, NSTextViewDelegate {
         case .refused: localized("Not sent. Facebook's own box did not take the text. Try again.")
         case .unknown: localized("The page went away while sending. Check the chat before you send this again.")
         case nil where isInFacebooksBox: localized("You are in Facebook's own box. Others can see when you type there.")
-        case nil: localized("Others see “typing…” only when you write in Facebook's own box above.")
+        case nil: localized("Facebook has changed its page. Others can see when you type in its own box above, but not here.")
         }
         hint.textColor = problem != nil ? .systemRed : isInFacebooksBox ? .systemOrange : .secondaryLabelColor
         hint.toolTip = hint.stringValue

@@ -40,11 +40,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.updateCallButton()
             self?.updateComposer()
         }
+        page.onTypingVisibilityChange = { [weak self] in self?.updateComposer() }
         updateCallButton()
         updateComposer()
         window.problem.onRetry = { [page] in page.reload() }
         window.onClose = { [page] in page.showNewestChats() }
         page.hidesTopBar = !Preferences.showsTopBar
+        page.hidesTyping = Preferences.hidesTyping
         zoom(to: Preferences.zoom)
         if page.webView.url == nil { page.loadMessages() }
         // Right after a login the user has other things to do. Messages arrive without the window too.
@@ -73,8 +75,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func updateCallButton() { window.callButton.isEnabled = page.openThread != nil }
 
-    /// Nothing can be sent while there is no page.
-    private func updateComposer() { composer.update(isOn: Preferences.hidesTyping && window.problem.isHidden) }
+    /// Typing is safe in Facebook's own box, unless the page says otherwise. Nothing can be sent while there is no page.
+    private func updateComposer() { composer.update(isOn: page.revealsTyping && window.problem.isHidden) }
 
     private func offerCallInBrowser() {
         window.notice.show(
@@ -136,7 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func toggleMessagePreviews() { Preferences.hidesMessagePreviews.toggle() }
     @objc func toggleTypingIndicator() {
         Preferences.hidesTyping.toggle()
-        updateComposer()
+        page.hidesTyping = Preferences.hidesTyping
     }
 
     @objc func toggleWebInspector() { page.webView.isInspectable.toggle() }

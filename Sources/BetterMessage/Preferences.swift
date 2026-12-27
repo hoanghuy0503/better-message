@@ -9,7 +9,7 @@ enum Preferences {
         set { UserDefaults.standard.set(newValue, forKey: "HidesMessagePreviews") }
     }
 
-    /// Shows the private composer, so that others do not see when the user is typing.
+    /// Others do not see when the user is typing.
     static var hidesTyping: Bool {
         get { UserDefaults.standard.bool(forKey: "HidesTyping") }
         set { UserDefaults.standard.set(newValue, forKey: "HidesTyping") }
