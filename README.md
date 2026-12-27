@@ -6,9 +6,8 @@ A small macOS app that shows Facebook's messages page in its own window, without
 > supported by Meta. Facebook can change its site or its rules at any time. Use it at your own risk.
 
 **Status: early development, no release yet.** Everything under "What it does" works with a real account and
-Facebook in English, except that the way to Active Status has not been checked there yet. With Facebook in
-Vietnamese it has only been tested with invented chats. A private composer that hides when you are typing is
-still to come.
+Facebook in English, except for two things that have not been checked there yet: **Hide Typing Indicator** and
+the way to Active Status. With Facebook in Vietnamese it has only been tested with invented chats.
 
 ## What it does
 
@@ -28,8 +27,31 @@ still to come.
 
 **To log out or switch accounts**, turn on **View → Show Facebook's Top Bar**. The account menu is there.
 
+**To hide when you are typing**, turn on **Better Message → Hide Typing Indicator**. A private field appears below
+the page. Facebook learns nothing about what you write there until you press Enter. Then the app puts the text into
+Facebook's own box and sends it once. Shift+Enter starts a new line. [More about it](#hide-typing-indicator).
+
 **To hide when you are active**, use Facebook's own setting: click ••• above your chats, then **Preferences →
 Active Status**. Facebook and Messenger each have their own, so check the apps on your phone as well.
+
+### Hide Typing Indicator
+
+- When you press Enter, others may see "typing…" for a moment, because the text passes through Facebook's box.
+- Facebook's own box is still there, above the private field. If you write in it, others can see that you are typing.
+  The line below the private field turns orange to remind you.
+- Every chat keeps its own draft, and a draft can only be sent to that chat. If another chat opens in the meantime,
+  or the app cannot tell for certain which box belongs to the chat, it sends nothing, keeps your text and tells
+  you why.
+- Drafts exist only in memory. They are gone when you quit the app.
+- To answer a certain message, choose **Reply** on the page as usual, then write in the private field.
+- Pictures and files wait in Facebook's own box, even if you paste them into the private field. They go along with
+  your next message. To send them without text, click Facebook's own send button.
+- "@name" is sent as plain text. To mention someone, use Facebook's own box.
+- Facebook marks a chat as read only while its page has the keyboard. The app lends it the keyboard for a moment, but
+  not while you are writing. Until you have sent the message, the chat can stay unread.
+
+According to Facebook's code, chats without end-to-end encryption show others that you are typing only while your
+Active Status is on.
 
 ## Install
 1. Download the .dmg from Releases and drag Better Message to Applications.
@@ -82,7 +104,9 @@ been built and tested with Xcode 27 on macOS 27.
   records the click and also warns about some harmful sites.
 - There is no telemetry and no update check. All network traffic comes from Facebook's page, and
   Facebook sees what it would see in any browser.
-- The app never sends a message or acts for you. It uses no unofficial API and does not pose as another browser.
+- The app sends a message only when you press Enter in the private field. Apart from that it never acts for you. It
+  uses no unofficial API and does not pose as another browser.
+- What you write in the private field stays in memory until you press Enter. The app never writes it to disk.
 
 ## Limitations
 
